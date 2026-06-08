@@ -1,0 +1,178 @@
+package com.supermarket.sale.service.impl;
+
+import com.supermarket.cashier.entity.CashierSession;
+import com.supermarket.cashier.entity.SessionStatus;
+import com.supermarket.cashier.repository.CashierSessionRepository;
+import com.supermarket.common.exception.BusinessValidationException;
+import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.employee.entity.Employee;
+import com.supermarket.employee.repository.EmployeeRepository;
+import com.supermarket.product.entity.Product;
+import com.supermarket.product.repository.ProductRepository;
+import com.supermarket.sale.dto.request.CreateSaleRequest;
+import com.supermarket.sale.dto.request.SaleItemRequest;
+import com.supermarket.sale.dto.response.SaleResponse;
+import com.supermarket.sale.entity.Sale;
+import com.supermarket.sale.entity.SaleItem;
+import com.supermarket.sale.mapper.SaleMapper;
+import com.supermarket.sale.repository.SaleRepository;
+import com.supermarket.sale.service.SaleService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SaleServiceImpl implements SaleService {
+
+    private final SaleRepository saleRepository;
+    private final EmployeeRepository employeeRepository;
+    private final CashierSessionRepository sessionRepository;
+    private final ProductRepository productRepository;
+    private final SaleMapper saleMapper;
+
+    @Override
+    @Transactional
+    public SaleResponse create(CreateSaleRequest request, String currentUsername) {
+        // Rule #9: cashier must have an open session
+        Employee employee = employeeRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + currentUsername));
+
+        CashierSession session = sessionRepository
+                .findByEmployeeIdAndStatus(employee.getId(), SessionStatus.OPEN)
+                .orElseThrow(() -> {
+                    log.warn("Sale rejected: no open session for employee='{}'", currentUsername);
+                    return new BusinessValidationException(
+                            "No open session found. Open a cashier session before creating a sale.");
+                });
+
+        // Rules #7 & #8: validate products and stock
+        List<ResolvedItem> resolvedItems = resolveAndValidate(request.getItems());
+
+        // Rule #6: totals calculated on backend only
+        BigDecimal subtotal = resolvedItems.stream()
+                .map(i -> i.unitPrice().multiply(BigDecimal.valueOf(i.quantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal discount = request.getDiscount() != null ? request.getDiscount() : BigDecimal.ZERO;
+        BigDecimal tax = BigDecimal.ZERO;
+        BigDecimal total = subtotal.subtract(discount).add(tax);
+
+        // Rule #4: receipt numbers must be unique
+        Sale sale = new Sale();
+        sale.setReceiptNumber(generateReceiptNumber());
+        sale.setEmployee(employee);
+        sale.setSession(session);
+        sale.setSubtotal(subtotal);
+        sale.setDiscount(discount);
+        sale.setTax(tax);
+        sale.setTotal(total);
+        sale.setPaymentMethod(request.getPaymentMethod());
+
+        // Rule #2: SaleItem stores product price snapshot
+        List<SaleItem> items = new ArrayList<>();
+        for (ResolvedItem ri : resolvedItems) {
+            SaleItem item = new SaleItem();
+            item.setSale(sale);
+            item.setProduct(ri.product());
+            item.setQuantity(ri.quantity());
+            item.setUnitPrice(ri.unitPrice());
+            item.setTotalPrice(ri.unitPrice().multiply(BigDecimal.valueOf(ri.quantity())));
+            items.add(item);
+        }
+        sale.setItems(items);
+
+        // Rule #1: stock decreases only after successful sale completion
+        Sale savedSale = saleRepository.save(sale);
+        resolvedItems.forEach(ri -> {
+            int newStock = ri.product().getStockQuantity() - ri.quantity();
+            ri.product().setStockQuantity(newStock);
+            productRepository.save(ri.product());
+            if (newStock <= ri.product().getMinimumStockLevel()) {
+                log.warn("Low stock after sale: product id={} sku='{}', stock={}, minimum={}",
+                        ri.product().getId(), ri.product().getSku(), newStock, ri.product().getMinimumStockLevel());
+            }
+        });
+
+        log.info("Sale created: receipt={}, items={}, subtotal={}, discount={}, total={}, payment={}, employee={}, session={}",
+                savedSale.getReceiptNumber(), resolvedItems.size(), subtotal, discount, total,
+                request.getPaymentMethod(), currentUsername, session.getId());
+        return saleMapper.toResponse(savedSale);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SaleResponse findById(Long id) {
+        return saleRepository.findById(id)
+                .map(saleMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Sale not found with id: " + id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SaleResponse findByReceiptNumber(String receiptNumber) {
+        return saleRepository.findByReceiptNumber(receiptNumber)
+                .map(saleMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Sale not found with receipt number: " + receiptNumber));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SaleResponse> findAll() {
+        return saleRepository.findAll().stream().map(saleMapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SaleResponse> findBySession(Long sessionId) {
+        return saleRepository.findBySessionId(sessionId).stream().map(saleMapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SaleResponse> findByEmployee(Long employeeId) {
+        return saleRepository.findByEmployeeId(employeeId).stream().map(saleMapper::toResponse).toList();
+    }
+
+    private List<ResolvedItem> resolveAndValidate(List<SaleItemRequest> items) {
+        return items.stream().map(req -> {
+            Product product = productRepository.findById(req.getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Product not found with id: " + req.getProductId()));
+
+            if (!Boolean.TRUE.equals(product.getIsActive())) {
+                log.warn("Sale blocked: product id={} sku='{}' is inactive", product.getId(), product.getSku());
+                throw new BusinessValidationException(
+                        "Product '" + product.getName() + "' is not available for sale");
+            }
+
+            if (product.getStockQuantity() < req.getQuantity()) {
+                log.warn("Sale blocked: insufficient stock for product id={} sku='{}', available={}, requested={}",
+                        product.getId(), product.getSku(), product.getStockQuantity(), req.getQuantity());
+                throw new BusinessValidationException(
+                        "Insufficient stock for '" + product.getName() +
+                        "'. Available: " + product.getStockQuantity() +
+                        ", requested: " + req.getQuantity());
+            }
+
+            return new ResolvedItem(product, req.getQuantity(), product.getSellingPrice());
+        }).toList();
+    }
+
+    private String generateReceiptNumber() {
+        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        return "REC-" + date + "-" + suffix;
+    }
+
+    private record ResolvedItem(Product product, int quantity, BigDecimal unitPrice) {}
+}

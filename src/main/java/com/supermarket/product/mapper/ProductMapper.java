@@ -1,0 +1,31 @@
+package com.supermarket.product.mapper;
+
+import com.supermarket.product.dto.request.CreateProductRequest;
+import com.supermarket.product.dto.request.UpdateProductRequest;
+import com.supermarket.product.dto.response.ProductResponse;
+import com.supermarket.product.entity.Product;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
+
+@Mapper(componentModel = "spring", unmappedSourcePolicy = ReportingPolicy.IGNORE)
+public interface ProductMapper {
+
+    @Mapping(target = "categoryId",   source = "category.id")
+    @Mapping(target = "categoryName", source = "category.name")
+    ProductResponse toResponse(Product product);
+
+    @Mapping(target = "id",               ignore = true)
+    @Mapping(target = "createdAt",        ignore = true)
+    @Mapping(target = "updatedAt",        ignore = true)
+    @Mapping(target = "category",         ignore = true)
+    @Mapping(target = "isActive",         ignore = true)
+    Product toEntity(CreateProductRequest request);
+
+    @Mapping(target = "id",       ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "category",  ignore = true)
+    void updateEntity(UpdateProductRequest request, @MappingTarget Product product);
+}

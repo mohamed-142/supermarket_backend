@@ -1,0 +1,227 @@
+package com.supermarket.report.service.impl;
+
+import com.supermarket.cashier.entity.CashierSession;
+import com.supermarket.cashier.entity.SessionStatus;
+import com.supermarket.cashier.repository.CashierSessionRepository;
+import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.employee.entity.Employee;
+import com.supermarket.employee.repository.EmployeeRepository;
+import com.supermarket.product.entity.Product;
+import com.supermarket.product.repository.ProductRepository;
+import com.supermarket.report.dto.*;
+import com.supermarket.report.service.ReportService;
+import com.supermarket.sale.entity.PaymentMethod;
+import com.supermarket.sale.entity.Sale;
+import com.supermarket.sale.entity.SaleItem;
+import com.supermarket.sale.repository.SaleItemRepository;
+import com.supermarket.sale.repository.SaleRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ReportServiceImpl implements ReportService {
+
+    private final SaleRepository saleRepository;
+    private final SaleItemRepository saleItemRepository;
+    private final CashierSessionRepository sessionRepository;
+    private final EmployeeRepository employeeRepository;
+    private final ProductRepository productRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public SalesReportResponse getSalesReport(LocalDate from, LocalDate to) {
+        log.info("Generating sales report: from={}, to={}", from, to);
+        List<Sale> sales = saleRepository.findByCreatedAtBetween(startOf(from), endOf(to));
+
+        BigDecimal totalRevenue = sum(sales, Sale::getTotal);
+        BigDecimal totalDiscount = sum(sales, Sale::getDiscount);
+        BigDecimal totalTax = sum(sales, Sale::getTax);
+
+        Map<PaymentMethod, Long> salesByMethod = sales.stream()
+                .collect(Collectors.groupingBy(Sale::getPaymentMethod, Collectors.counting()));
+
+        Map<PaymentMethod, BigDecimal> revenueByMethod = sales.stream()
+                .collect(Collectors.groupingBy(Sale::getPaymentMethod,
+                        Collectors.reducing(BigDecimal.ZERO, Sale::getTotal, BigDecimal::add)));
+
+        SalesReportResponse report = SalesReportResponse.builder()
+                .from(from)
+                .to(to)
+                .totalSales(sales.size())
+                .totalRevenue(totalRevenue)
+                .totalDiscount(totalDiscount)
+                .totalTax(totalTax)
+                .salesByPaymentMethod(salesByMethod)
+                .revenueByPaymentMethod(revenueByMethod)
+                .build();
+        log.info("Sales report done: from={}, to={}, totalSales={}, totalRevenue={}", from, to, sales.size(), totalRevenue);
+        return report;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CashierSalesReportResponse getCashierSalesReport(Long employeeId, LocalDate from, LocalDate to) {
+        log.info("Generating cashier sales report: employeeId={}, from={}, to={}", employeeId, from, to);
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+
+        List<Sale> sales = saleRepository.findByEmployeeIdAndCreatedAtBetween(
+                employeeId, startOf(from), endOf(to));
+
+        log.info("Cashier sales report done: employee='{}', totalSales={}", employee.getUsername(), sales.size());
+        return CashierSalesReportResponse.builder()
+                .employeeId(employee.getId())
+                .username(employee.getUsername())
+                .fullName(employee.getFullName())
+                .from(from)
+                .to(to)
+                .totalSales(sales.size())
+                .totalRevenue(sum(sales, Sale::getTotal))
+                .totalDiscount(sum(sales, Sale::getDiscount))
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductSalesReportResponse> getProductSalesReport(LocalDate from, LocalDate to) {
+        log.info("Generating product sales report: from={}, to={}", from, to);
+        List<SaleItem> items = saleItemRepository.findBySale_CreatedAtBetween(startOf(from), endOf(to));
+
+        List<ProductSalesReportResponse> result = items.stream()
+                .collect(Collectors.groupingBy(item -> item.getProduct().getId()))
+                .entrySet().stream()
+                .map(entry -> {
+                    List<SaleItem> productItems = entry.getValue();
+                    Product product = productItems.get(0).getProduct();
+                    int totalQty = productItems.stream().mapToInt(SaleItem::getQuantity).sum();
+                    BigDecimal totalRevenue = productItems.stream()
+                            .map(SaleItem::getTotalPrice)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    return ProductSalesReportResponse.builder()
+                            .productId(product.getId())
+                            .sku(product.getSku())
+                            .name(product.getName())
+                            .totalQuantitySold(totalQty)
+                            .totalRevenue(totalRevenue)
+                            .build();
+                })
+                .sorted(Comparator.comparing(ProductSalesReportResponse::getTotalRevenue).reversed())
+                .toList();
+        log.info("Product sales report done: from={}, to={}, distinctProducts={}", from, to, result.size());
+        return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LowStockReportResponse getLowStockReport() {
+        log.info("Generating low stock report");
+        List<Product> lowStock = productRepository.findLowStockProducts();
+
+        List<LowStockItemResponse> items = lowStock.stream()
+                .map(p -> LowStockItemResponse.builder()
+                        .productId(p.getId())
+                        .sku(p.getSku())
+                        .name(p.getName())
+                        .currentStock(p.getStockQuantity())
+                        .minimumStockLevel(p.getMinimumStockLevel())
+                        .deficit(p.getMinimumStockLevel() - p.getStockQuantity())
+                        .build())
+                .toList();
+
+        if (!items.isEmpty()) {
+            log.warn("Low stock report: {} product(s) below minimum stock level", items.size());
+        } else {
+            log.info("Low stock report: all products are adequately stocked");
+        }
+
+        return LowStockReportResponse.builder()
+                .generatedAt(LocalDateTime.now())
+                .totalItems(items.size())
+                .items(items)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SessionSummaryReportResponse> getSessionSummaries() {
+        log.info("Generating all closed session summaries");
+        List<SessionSummaryReportResponse> summaries = sessionRepository.findByStatus(SessionStatus.CLOSED).stream()
+                .map(this::buildSessionSummary)
+                .toList();
+        log.info("Session summaries done: totalSessions={}", summaries.size());
+        return summaries;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SessionSummaryReportResponse getSessionSummary(Long sessionId) {
+        log.info("Generating session summary: sessionId={}", sessionId);
+        CashierSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found with id: " + sessionId));
+        return buildSessionSummary(session);
+    }
+
+    private SessionSummaryReportResponse buildSessionSummary(CashierSession session) {
+        List<Sale> sales = saleRepository.findBySessionId(session.getId());
+
+        BigDecimal totalRevenue = sum(sales, Sale::getTotal);
+
+        List<Sale> cashSales = sales.stream()
+                .filter(s -> s.getPaymentMethod() == PaymentMethod.CASH)
+                .toList();
+        BigDecimal cashRevenue = sum(cashSales, Sale::getTotal);
+        BigDecimal expectedClosingCash = session.getOpeningCash().add(cashRevenue);
+
+        if (session.getClosingCash() != null) {
+            int cmp = session.getClosingCash().compareTo(expectedClosingCash);
+            if (cmp != 0) {
+                log.warn("Cash discrepancy for session id={}, employee='{}': expected={}, actual={}, diff={}",
+                        session.getId(), session.getEmployee().getUsername(),
+                        expectedClosingCash, session.getClosingCash(),
+                        session.getClosingCash().subtract(expectedClosingCash));
+            }
+        }
+
+        return SessionSummaryReportResponse.builder()
+                .sessionId(session.getId())
+                .employeeId(session.getEmployee().getId())
+                .username(session.getEmployee().getUsername())
+                .fullName(session.getEmployee().getFullName())
+                .status(session.getStatus())
+                .openedAt(session.getOpenedAt())
+                .closedAt(session.getClosedAt())
+                .openingCash(session.getOpeningCash())
+                .closingCash(session.getClosingCash())
+                .expectedClosingCash(expectedClosingCash)
+                .totalSales(sales.size())
+                .totalRevenue(totalRevenue)
+                .cashSalesCount(cashSales.size())
+                .cashRevenue(cashRevenue)
+                .build();
+    }
+
+    private <T> BigDecimal sum(List<T> list, java.util.function.Function<T, BigDecimal> mapper) {
+        return list.stream().map(mapper).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private LocalDateTime startOf(LocalDate date) {
+        return date.atStartOfDay();
+    }
+
+    private LocalDateTime endOf(LocalDate date) {
+        return date.atTime(LocalTime.MAX);
+    }
+}

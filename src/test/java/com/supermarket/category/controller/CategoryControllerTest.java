@@ -1,0 +1,216 @@
+package com.supermarket.category.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.category.dto.request.CreateCategoryRequest;
+import com.supermarket.category.dto.request.UpdateCategoryRequest;
+import com.supermarket.category.dto.response.CategoryResponse;
+import com.supermarket.category.service.CategoryService;
+import com.supermarket.common.exception.DuplicateResourceException;
+import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.security.CustomUserDetailsService;
+import com.supermarket.common.security.JwtService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(CategoryController.class)
+class CategoryControllerTest {
+
+    @Autowired MockMvc mockMvc;
+    @Autowired ObjectMapper objectMapper;
+
+    @MockBean CategoryService categoryService;
+    @MockBean JwtService jwtService;
+    @MockBean CustomUserDetailsService userDetailsService;
+
+    private CategoryResponse categoryResponse;
+
+    @BeforeEach
+    void setUp() {
+        categoryResponse = CategoryResponse.builder()
+                .id(1L)
+                .name("Electronics")
+                .description("Electronic products")
+                .build();
+    }
+
+    // --- POST /api/categories ---
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void createCategory_asAdmin_returns201() throws Exception {
+        CreateCategoryRequest request = new CreateCategoryRequest();
+        request.setName("Electronics");
+        request.setDescription("Electronic products");
+
+        when(categoryService.create(any())).thenReturn(categoryResponse);
+
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.name").value("Electronics"))
+                .andExpect(jsonPath("$.data.id").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "CASHIER")
+    void createCategory_asCashier_returns403() throws Exception {
+        CreateCategoryRequest request = new CreateCategoryRequest();
+        request.setName("Electronics");
+
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void createCategory_unauthenticated_returns401() throws Exception {
+        CreateCategoryRequest request = new CreateCategoryRequest();
+        request.setName("Electronics");
+
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void createCategory_blankName_returns400() throws Exception {
+        CreateCategoryRequest request = new CreateCategoryRequest();
+        request.setName("");
+
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data.name").exists());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void createCategory_duplicateName_returns409() throws Exception {
+        CreateCategoryRequest request = new CreateCategoryRequest();
+        request.setName("Electronics");
+
+        when(categoryService.create(any())).thenThrow(new DuplicateResourceException("Category with name 'Electronics' already exists"));
+
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    // --- GET /api/categories/{id} ---
+
+    @Test
+    @WithMockUser
+    void getCategoryById_found_returns200() throws Exception {
+        when(categoryService.findById(1L)).thenReturn(categoryResponse);
+
+        mockMvc.perform(get("/api/categories/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.name").value("Electronics"));
+    }
+
+    @Test
+    @WithMockUser
+    void getCategoryById_notFound_returns404() throws Exception {
+        when(categoryService.findById(99L)).thenThrow(new ResourceNotFoundException("Category not found with id: 99"));
+
+        mockMvc.perform(get("/api/categories/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    // --- GET /api/categories ---
+
+    @Test
+    @WithMockUser
+    void getAllCategories_returns200() throws Exception {
+        when(categoryService.findAll()).thenReturn(List.of(categoryResponse));
+
+        mockMvc.perform(get("/api/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].name").value("Electronics"));
+    }
+
+    // --- PUT /api/categories/{id} ---
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateCategory_asAdmin_returns200() throws Exception {
+        UpdateCategoryRequest request = new UpdateCategoryRequest();
+        request.setName("Updated Electronics");
+
+        CategoryResponse updated = CategoryResponse.builder()
+                .id(1L)
+                .name("Updated Electronics")
+                .build();
+
+        when(categoryService.update(eq(1L), any())).thenReturn(updated);
+
+        mockMvc.perform(put("/api/categories/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Updated Electronics"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateCategory_notFound_returns404() throws Exception {
+        UpdateCategoryRequest request = new UpdateCategoryRequest();
+        request.setName("Updated");
+
+        when(categoryService.update(eq(99L), any()))
+                .thenThrow(new ResourceNotFoundException("Category not found with id: 99"));
+
+        mockMvc.perform(put("/api/categories/99")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound());
+    }
+
+    // --- DELETE /api/categories/{id} ---
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void deleteCategory_asAdmin_returns200() throws Exception {
+        mockMvc.perform(delete("/api/categories/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void deleteCategory_notFound_returns404() throws Exception {
+        doThrow(new ResourceNotFoundException("Category not found with id: 99"))
+                .when(categoryService).delete(99L);
+
+        mockMvc.perform(delete("/api/categories/99"))
+                .andExpect(status().isNotFound());
+    }
+}

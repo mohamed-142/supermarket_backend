@@ -1,0 +1,19 @@
+package com.supermarket.sale.dto.response;
+
+import lombok.Builder;
+import lombok.Getter;
+
+import java.math.BigDecimal;
+
+@Getter
+@Builder
+public class SaleItemResponse {
+
+    private final Long id;
+    private final Long productId;
+    private final String productName;
+    private final String productSku;
+    private final Integer quantity;
+    private final BigDecimal unitPrice;
+    private final BigDecimal totalPrice;
+}

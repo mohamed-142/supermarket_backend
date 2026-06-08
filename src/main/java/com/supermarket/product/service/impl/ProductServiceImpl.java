@@ -1,0 +1,142 @@
+package com.supermarket.product.service.impl;
+
+import com.supermarket.category.entity.Category;
+import com.supermarket.category.repository.CategoryRepository;
+import com.supermarket.common.exception.DuplicateResourceException;
+import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.product.dto.request.CreateProductRequest;
+import com.supermarket.product.dto.request.UpdateProductRequest;
+import com.supermarket.product.dto.response.ProductResponse;
+import com.supermarket.product.entity.Product;
+import com.supermarket.product.mapper.ProductMapper;
+import com.supermarket.product.repository.ProductRepository;
+import com.supermarket.product.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ProductServiceImpl implements ProductService {
+
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+    private final ProductMapper productMapper;
+
+    @Override
+    @Transactional
+    public ProductResponse create(CreateProductRequest request) {
+        if (productRepository.existsBySku(request.getSku())) {
+            throw new DuplicateResourceException("Product with SKU '" + request.getSku() + "' already exists");
+        }
+
+        if (hasBarcode(request.getBarcode()) && productRepository.existsByBarcode(request.getBarcode())) {
+            throw new DuplicateResourceException("Product with barcode '" + request.getBarcode() + "' already exists");
+        }
+
+        Category category = resolveCategory(request.getCategoryId());
+
+        Product product = productMapper.toEntity(request);
+        product.setCategory(category);
+        product.setIsActive(true);
+
+        Product saved = productRepository.save(product);
+        log.info("Product created with id={}, sku={}", saved.getId(), saved.getSku());
+        return productMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductResponse findById(Long id) {
+        return productRepository.findById(id)
+                .map(productMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductResponse findByBarcode(String barcode) {
+        return productRepository.findByBarcode(barcode)
+                .map(productMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with barcode: " + barcode));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductResponse> findAll() {
+        return productRepository.findAll().stream()
+                .map(productMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductResponse> findByCategory(Long categoryId) {
+        if (!categoryRepository.existsById(categoryId)) {
+            throw new ResourceNotFoundException("Category not found with id: " + categoryId);
+        }
+        return productRepository.findByCategoryId(categoryId).stream()
+                .map(productMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductResponse> findLowStock() {
+        List<ProductResponse> result = productRepository.findAll().stream()
+                .filter(p -> Boolean.TRUE.equals(p.getIsActive())
+                        && p.getStockQuantity() <= p.getMinimumStockLevel())
+                .map(productMapper::toResponse)
+                .toList();
+        if (!result.isEmpty()) {
+            log.warn("Low stock query returned {} product(s) at or below minimum stock level", result.size());
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public ProductResponse update(Long id, UpdateProductRequest request) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+
+        if (productRepository.existsBySkuAndIdNot(request.getSku(), id)) {
+            throw new DuplicateResourceException("Product with SKU '" + request.getSku() + "' already exists");
+        }
+
+        if (hasBarcode(request.getBarcode()) && productRepository.existsByBarcodeAndIdNot(request.getBarcode(), id)) {
+            throw new DuplicateResourceException("Product with barcode '" + request.getBarcode() + "' already exists");
+        }
+
+        Category category = resolveCategory(request.getCategoryId());
+
+        productMapper.updateEntity(request, product);
+        product.setCategory(category);
+
+        log.info("Product updated with id={}", id);
+        return productMapper.toResponse(productRepository.save(product));
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        product.setIsActive(false);
+        productRepository.save(product);
+        log.info("Product deactivated with id={}", id);
+    }
+
+    private Category resolveCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + categoryId));
+    }
+
+    private boolean hasBarcode(String barcode) {
+        return barcode != null && !barcode.isBlank();
+    }
+}
