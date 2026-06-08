@@ -157,8 +157,8 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional(readOnly = true)
     public List<SessionSummaryReportResponse> getSessionSummaries() {
-        log.info("Generating all closed session summaries");
-        List<SessionSummaryReportResponse> summaries = sessionRepository.findByStatus(SessionStatus.CLOSED).stream()
+        log.info("Generating all session summaries");
+        List<SessionSummaryReportResponse> summaries = sessionRepository.findAll().stream()
                 .map(this::buildSessionSummary)
                 .toList();
         log.info("Session summaries done: totalSessions={}", summaries.size());
@@ -183,9 +183,11 @@ public class ReportServiceImpl implements ReportService {
                 .filter(s -> s.getPaymentMethod() == PaymentMethod.CASH)
                 .toList();
         BigDecimal cashRevenue = sum(cashSales, Sale::getTotal);
-        BigDecimal expectedClosingCash = session.getOpeningCash().add(cashRevenue);
 
-        if (session.getClosingCash() != null) {
+        boolean isClosed = session.getStatus() == SessionStatus.CLOSED;
+        BigDecimal expectedClosingCash = isClosed ? session.getOpeningCash().add(cashRevenue) : null;
+
+        if (isClosed && session.getClosingCash() != null && expectedClosingCash != null) {
             int cmp = session.getClosingCash().compareTo(expectedClosingCash);
             if (cmp != 0) {
                 log.warn("Cash discrepancy for session id={}, employee='{}': expected={}, actual={}, diff={}",

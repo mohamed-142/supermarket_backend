@@ -81,8 +81,8 @@ public class EmployeeController {
     @Operation(summary = "Delete an employee")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
         employeeService.delete(id);
-        return ResponseEntity.ok(ApiResponse.success("Employee deleted successfully"));
+        return ResponseEntity.noContent().build();
     }
 }

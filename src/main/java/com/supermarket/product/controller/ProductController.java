@@ -79,8 +79,8 @@ public class ProductController {
     @Operation(summary = "Deactivate a product")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);
-        return ResponseEntity.ok(ApiResponse.success("Product deactivated successfully"));
+        return ResponseEntity.noContent().build();
     }
 }
