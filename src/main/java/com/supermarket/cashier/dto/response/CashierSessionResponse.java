@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 @Getter
 @Builder(toBuilder = true)
@@ -17,12 +17,12 @@ public class CashierSessionResponse {
     private final Long employeeId;
     private final String employeeUsername;
     private final String employeeFullName;
-    private final LocalDateTime openedAt;
-    private final LocalDateTime closedAt;
+    private final OffsetDateTime openedAt;
+    private final OffsetDateTime closedAt;
     private final BigDecimal openingCash;
     private final BigDecimal closingCash;
     private final BigDecimal expectedClosingCash;
     private final SessionStatus status;
-    private final LocalDateTime createdAt;
-    private final LocalDateTime updatedAt;
+    private final OffsetDateTime createdAt;
+    private final OffsetDateTime updatedAt;
 }
