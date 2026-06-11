@@ -3,11 +3,13 @@ package com.supermarket.product.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
 import com.supermarket.product.dto.request.CreateProductRequest;
 import com.supermarket.product.dto.request.UpdateProductRequest;
 import com.supermarket.product.dto.response.ProductResponse;
+import com.supermarket.product.entity.UnitOfMeasure;
 import com.supermarket.product.service.ProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,11 +27,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ProductController.class)
+@WebMvcTest(value = ProductController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class ProductControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -52,7 +55,7 @@ class ProductControllerTest {
                 .costPrice(new BigDecimal("750.00"))
                 .stockQuantity(10)
                 .minimumStockLevel(2)
-                .unitOfMeasure("PCS")
+                .unitOfMeasure(UnitOfMeasure.PIECE)
                 .categoryId(1L)
                 .categoryName("Electronics")
                 .isActive(true)
@@ -65,7 +68,7 @@ class ProductControllerTest {
         validCreateRequest.setCostPrice(new BigDecimal("750.00"));
         validCreateRequest.setStockQuantity(10);
         validCreateRequest.setMinimumStockLevel(2);
-        validCreateRequest.setUnitOfMeasure("PCS");
+        validCreateRequest.setUnitOfMeasure(UnitOfMeasure.PIECE);
         validCreateRequest.setCategoryId(1L);
     }
 
@@ -77,6 +80,7 @@ class ProductControllerTest {
         when(productService.create(any())).thenReturn(productResponse);
 
         mockMvc.perform(post("/api/products")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validCreateRequest)))
                 .andExpect(status().isCreated())
@@ -89,6 +93,7 @@ class ProductControllerTest {
     @WithMockUser(roles = "CASHIER")
     void createProduct_asCashier_returns403() throws Exception {
         mockMvc.perform(post("/api/products")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validCreateRequest)))
                 .andExpect(status().isForbidden());
@@ -97,6 +102,7 @@ class ProductControllerTest {
     @Test
     void createProduct_unauthenticated_returns401() throws Exception {
         mockMvc.perform(post("/api/products")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validCreateRequest)))
                 .andExpect(status().isUnauthorized());
@@ -108,6 +114,7 @@ class ProductControllerTest {
         validCreateRequest.setSku("");
 
         mockMvc.perform(post("/api/products")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validCreateRequest)))
                 .andExpect(status().isBadRequest())
@@ -121,6 +128,7 @@ class ProductControllerTest {
         validCreateRequest.setSellingPrice(new BigDecimal("-1.00"));
 
         mockMvc.perform(post("/api/products")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validCreateRequest)))
                 .andExpect(status().isBadRequest());
@@ -133,6 +141,7 @@ class ProductControllerTest {
                 .thenThrow(new DuplicateResourceException("Product with SKU 'SKU-001' already exists"));
 
         mockMvc.perform(post("/api/products")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validCreateRequest)))
                 .andExpect(status().isConflict())
@@ -168,24 +177,32 @@ class ProductControllerTest {
 
     @Test
     @WithMockUser
-    void getAllProducts_returns200() throws Exception {
-        when(productService.findAll()).thenReturn(List.of(productResponse));
+    void getAllProducts_returns200WithPagedStructure() throws Exception {
+        PagedResponse<ProductResponse> paged = PagedResponse.<ProductResponse>builder()
+                .items(List.of(productResponse))
+                .meta(PagedResponse.Meta.builder().page(0).size(25).totalElements(1).totalPages(1).build())
+                .build();
+        when(productService.findAll(any(), any(), any(), any())).thenReturn(paged);
 
         mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].sku").value("SKU-001"));
+                .andExpect(jsonPath("$.data.items[0].sku").value("SKU-001"))
+                .andExpect(jsonPath("$.data.meta.totalElements").value(1))
+                .andExpect(jsonPath("$.data.meta.page").value(0));
     }
-
-    // --- GET /api/products/category/{id} ---
 
     @Test
     @WithMockUser
-    void getProductsByCategory_returns200() throws Exception {
-        when(productService.findByCategory(1L)).thenReturn(List.of(productResponse));
+    void getAllProducts_withSearchAndCategory_returns200() throws Exception {
+        PagedResponse<ProductResponse> paged = PagedResponse.<ProductResponse>builder()
+                .items(List.of(productResponse))
+                .meta(PagedResponse.Meta.builder().page(0).size(10).totalElements(1).totalPages(1).build())
+                .build();
+        when(productService.findAll(any(), any(), any(), any())).thenReturn(paged);
 
-        mockMvc.perform(get("/api/products/category/1"))
+        mockMvc.perform(get("/api/products?search=laptop&categoryId=1&activeOnly=true&page=0&size=10&sort=name,asc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].categoryId").value(1));
+                .andExpect(jsonPath("$.data.meta.size").value(10));
     }
 
     // --- PUT /api/products/{id} ---
@@ -200,7 +217,7 @@ class ProductControllerTest {
         request.setCostPrice(new BigDecimal("800.00"));
         request.setStockQuantity(8);
         request.setMinimumStockLevel(2);
-        request.setUnitOfMeasure("PCS");
+        request.setUnitOfMeasure(UnitOfMeasure.PIECE);
         request.setCategoryId(1L);
         request.setIsActive(true);
 
@@ -210,6 +227,7 @@ class ProductControllerTest {
         when(productService.update(eq(1L), any())).thenReturn(updated);
 
         mockMvc.perform(put("/api/products/1")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -226,7 +244,7 @@ class ProductControllerTest {
         request.setCostPrice(new BigDecimal("50.00"));
         request.setStockQuantity(5);
         request.setMinimumStockLevel(1);
-        request.setUnitOfMeasure("PCS");
+        request.setUnitOfMeasure(UnitOfMeasure.PIECE);
         request.setCategoryId(1L);
         request.setIsActive(true);
 
@@ -234,6 +252,7 @@ class ProductControllerTest {
                 .thenThrow(new ResourceNotFoundException("Product not found with id: 99"));
 
         mockMvc.perform(put("/api/products/99")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -243,11 +262,10 @@ class ProductControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void deleteProduct_asAdmin_returns200() throws Exception {
-        mockMvc.perform(delete("/api/products/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.message").value("Product deactivated successfully"));
+    void deleteProduct_asAdmin_returns204() throws Exception {
+        mockMvc.perform(delete("/api/products/1")
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
     }
 
     @Test
@@ -256,7 +274,8 @@ class ProductControllerTest {
         doThrow(new ResourceNotFoundException("Product not found with id: 99"))
                 .when(productService).delete(99L);
 
-        mockMvc.perform(delete("/api/products/99"))
+        mockMvc.perform(delete("/api/products/99")
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
     }
 }

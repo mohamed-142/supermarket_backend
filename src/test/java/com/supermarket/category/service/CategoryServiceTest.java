@@ -9,12 +9,18 @@ import com.supermarket.category.repository.CategoryRepository;
 import com.supermarket.category.service.impl.CategoryServiceImpl;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
+import com.supermarket.product.repository.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -32,6 +38,7 @@ class CategoryServiceTest {
 
     @Mock private CategoryRepository categoryRepository;
     @Mock private CategoryMapper categoryMapper;
+    @Mock private ProductRepository productRepository;
     @InjectMocks private CategoryServiceImpl categoryService;
 
     private Category category;
@@ -104,13 +111,16 @@ class CategoryServiceTest {
 
     @Test
     void findAll_success() {
-        when(categoryRepository.findAll()).thenReturn(List.of(category));
+        Pageable pageable = PageRequest.of(0, 25);
+        Page<Category> page = new PageImpl<>(List.of(category));
+
+        when(categoryRepository.findAll(pageable)).thenReturn(page);
         when(categoryMapper.toResponse(category)).thenReturn(categoryResponse);
 
-        List<CategoryResponse> result = categoryService.findAll();
+        PagedResponse<CategoryResponse> result = categoryService.findAll(pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getName()).isEqualTo("Electronics");
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getName()).isEqualTo("Electronics");
     }
 
     @Test

@@ -3,9 +3,9 @@ package com.supermarket.employee.service;
 import com.supermarket.employee.dto.request.ChangePasswordRequest;
 import com.supermarket.employee.dto.request.CreateEmployeeRequest;
 import com.supermarket.employee.dto.request.UpdateEmployeeRequest;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.dto.response.EmployeeResponse;
-
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 public interface EmployeeService {
 
@@ -15,7 +15,7 @@ public interface EmployeeService {
 
     EmployeeResponse findByUsername(String username);
 
-    List<EmployeeResponse> findAll();
+    PagedResponse<EmployeeResponse> findAll(Pageable pageable);
 
     EmployeeResponse update(Long id, UpdateEmployeeRequest request);
 

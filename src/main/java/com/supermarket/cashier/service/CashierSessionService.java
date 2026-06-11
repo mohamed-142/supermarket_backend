@@ -3,8 +3,8 @@ package com.supermarket.cashier.service;
 import com.supermarket.cashier.dto.request.CloseSessionRequest;
 import com.supermarket.cashier.dto.request.OpenSessionRequest;
 import com.supermarket.cashier.dto.response.CashierSessionResponse;
-
-import java.util.List;
+import com.supermarket.common.response.PagedResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface CashierSessionService {
 
@@ -16,7 +16,7 @@ public interface CashierSessionService {
 
     CashierSessionResponse findActiveSession(String username);
 
-    List<CashierSessionResponse> findAll();
+    PagedResponse<CashierSessionResponse> findAll(Pageable pageable);
 
-    List<CashierSessionResponse> findByEmployee(Long employeeId);
+    PagedResponse<CashierSessionResponse> findByEmployee(Long employeeId, Pageable pageable);
 }

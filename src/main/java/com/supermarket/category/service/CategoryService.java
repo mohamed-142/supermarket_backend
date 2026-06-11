@@ -3,8 +3,8 @@ package com.supermarket.category.service;
 import com.supermarket.category.dto.request.CreateCategoryRequest;
 import com.supermarket.category.dto.request.UpdateCategoryRequest;
 import com.supermarket.category.dto.response.CategoryResponse;
-
-import java.util.List;
+import com.supermarket.common.response.PagedResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface CategoryService {
 
@@ -12,7 +12,7 @@ public interface CategoryService {
 
     CategoryResponse findById(Long id);
 
-    List<CategoryResponse> findAll();
+    PagedResponse<CategoryResponse> findAll(Pageable pageable);
 
     CategoryResponse update(Long id, UpdateCategoryRequest request);
 

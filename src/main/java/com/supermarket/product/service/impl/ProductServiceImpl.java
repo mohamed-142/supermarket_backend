@@ -4,6 +4,7 @@ import com.supermarket.category.entity.Category;
 import com.supermarket.category.repository.CategoryRepository;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.product.dto.request.CreateProductRequest;
 import com.supermarket.product.dto.request.UpdateProductRequest;
 import com.supermarket.product.dto.response.ProductResponse;
@@ -11,11 +12,16 @@ import com.supermarket.product.entity.Product;
 import com.supermarket.product.mapper.ProductMapper;
 import com.supermarket.product.repository.ProductRepository;
 import com.supermarket.product.service.ProductService;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -67,29 +73,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductResponse> findAll() {
-        return productRepository.findAll().stream()
-                .map(productMapper::toResponse)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ProductResponse> findByCategory(Long categoryId) {
-        if (!categoryRepository.existsById(categoryId)) {
-            throw new ResourceNotFoundException("Category not found with id: " + categoryId);
-        }
-        return productRepository.findByCategoryId(categoryId).stream()
-                .map(productMapper::toResponse)
-                .toList();
+    public PagedResponse<ProductResponse> findAll(String search, Long categoryId, Boolean activeOnly, Pageable pageable) {
+        Specification<Product> spec = buildSpec(search, categoryId, activeOnly);
+        Page<ProductResponse> page = productRepository.findAll(spec, pageable).map(productMapper::toResponse);
+        return PagedResponse.of(page);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductResponse> findLowStock() {
-        List<ProductResponse> result = productRepository.findAll().stream()
-                .filter(p -> Boolean.TRUE.equals(p.getIsActive())
-                        && p.getStockQuantity() <= p.getMinimumStockLevel())
+        List<ProductResponse> result = productRepository.findLowStockProducts().stream()
                 .map(productMapper::toResponse)
                 .toList();
         if (!result.isEmpty()) {
@@ -129,6 +122,26 @@ public class ProductServiceImpl implements ProductService {
         product.setIsActive(false);
         productRepository.save(product);
         log.info("Product deactivated with id={}", id);
+    }
+
+    private Specification<Product> buildSpec(String search, Long categoryId, Boolean activeOnly) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (search != null && !search.isBlank()) {
+                String pattern = "%" + search.toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("name")), pattern),
+                        cb.like(cb.lower(root.get("sku")), pattern)
+                ));
+            }
+            if (categoryId != null) {
+                predicates.add(cb.equal(root.get("category").get("id"), categoryId));
+            }
+            if (Boolean.TRUE.equals(activeOnly)) {
+                predicates.add(cb.isTrue(root.get("isActive")));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
     }
 
     private Category resolveCategory(Long categoryId) {

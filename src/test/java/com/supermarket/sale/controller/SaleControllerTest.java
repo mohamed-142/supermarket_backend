@@ -3,6 +3,7 @@ package com.supermarket.sale.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
 import com.supermarket.sale.dto.request.CreateSaleRequest;
@@ -25,12 +26,13 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(SaleController.class)
+@WebMvcTest(value = SaleController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class SaleControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -75,6 +77,7 @@ class SaleControllerTest {
         when(saleService.create(any(), eq("cashier1"))).thenReturn(saleResponse);
 
         mockMvc.perform(post("/api/sales")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isCreated())
@@ -86,6 +89,7 @@ class SaleControllerTest {
     @Test
     void createSale_unauthenticated_returns401() throws Exception {
         mockMvc.perform(post("/api/sales")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isUnauthorized());
@@ -98,6 +102,7 @@ class SaleControllerTest {
                 .thenThrow(new BusinessValidationException("No open session found"));
 
         mockMvc.perform(post("/api/sales")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isBadRequest())
@@ -110,6 +115,7 @@ class SaleControllerTest {
         validRequest.setItems(List.of());
 
         mockMvc.perform(post("/api/sales")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isBadRequest())
@@ -123,6 +129,7 @@ class SaleControllerTest {
                 .thenThrow(new BusinessValidationException("Insufficient stock for 'Laptop'"));
 
         mockMvc.perform(post("/api/sales")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isBadRequest())
@@ -167,12 +174,17 @@ class SaleControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void getAllSales_asAdmin_returns200() throws Exception {
-        when(saleService.findAll()).thenReturn(List.of(saleResponse));
+    void getAllSales_asAdmin_returns200WithPagedStructure() throws Exception {
+        PagedResponse<SaleResponse> paged = PagedResponse.<SaleResponse>builder()
+                .items(List.of(saleResponse))
+                .meta(PagedResponse.Meta.builder().page(0).size(25).totalElements(1).totalPages(1).build())
+                .build();
+        when(saleService.findAll(any())).thenReturn(paged);
 
         mockMvc.perform(get("/api/sales"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].receiptNumber").value("REC-20240101-ABCD1234"));
+                .andExpect(jsonPath("$.data.items[0].receiptNumber").value("REC-20240101-ABCD1234"))
+                .andExpect(jsonPath("$.data.meta.totalElements").value(1));
     }
 
     @Test

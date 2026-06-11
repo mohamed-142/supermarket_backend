@@ -40,8 +40,9 @@ public class Product extends BaseEntity {
     @Column(nullable = false)
     private Integer minimumStockLevel;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
-    private String unitOfMeasure;
+    private UnitOfMeasure unitOfMeasure;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)

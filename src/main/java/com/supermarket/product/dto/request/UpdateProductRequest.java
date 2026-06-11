@@ -1,5 +1,6 @@
 package com.supermarket.product.dto.request;
 
+import com.supermarket.product.entity.UnitOfMeasure;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -44,9 +45,8 @@ public class UpdateProductRequest {
     @Min(value = 0, message = "Minimum stock level cannot be negative")
     private Integer minimumStockLevel;
 
-    @NotBlank(message = "Unit of measure is required")
-    @Size(max = 50, message = "Unit of measure must not exceed 50 characters")
-    private String unitOfMeasure;
+    @NotNull(message = "Unit of measure is required")
+    private UnitOfMeasure unitOfMeasure;
 
     @NotNull(message = "Category ID is required")
     private Long categoryId;

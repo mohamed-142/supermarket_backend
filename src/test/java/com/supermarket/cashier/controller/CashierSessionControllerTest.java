@@ -8,6 +8,7 @@ import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.service.CashierSessionService;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,11 +26,12 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(CashierSessionController.class)
+@WebMvcTest(value = CashierSessionController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class CashierSessionControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -58,6 +60,7 @@ class CashierSessionControllerTest {
         when(sessionService.openSession(eq("cashier1"), any())).thenReturn(openResponse);
 
         mockMvc.perform(post("/api/sessions/open")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -75,6 +78,7 @@ class CashierSessionControllerTest {
                 .thenThrow(new BusinessValidationException("Employee already has an open session"));
 
         mockMvc.perform(post("/api/sessions/open")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -84,6 +88,7 @@ class CashierSessionControllerTest {
     @Test
     void openSession_unauthenticated_returns401() throws Exception {
         mockMvc.perform(post("/api/sessions/open")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isUnauthorized());
@@ -104,6 +109,7 @@ class CashierSessionControllerTest {
         when(sessionService.closeSession(eq(1L), any())).thenReturn(closedResponse);
 
         mockMvc.perform(post("/api/sessions/1/close")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -121,6 +127,7 @@ class CashierSessionControllerTest {
                 .thenThrow(new BusinessValidationException("Session is already closed"));
 
         mockMvc.perform(post("/api/sessions/1/close")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -138,12 +145,17 @@ class CashierSessionControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void getAllSessions_asAdmin_returns200() throws Exception {
-        when(sessionService.findAll()).thenReturn(List.of(openResponse));
+    void getAllSessions_asAdmin_returns200WithPagedStructure() throws Exception {
+        PagedResponse<CashierSessionResponse> paged = PagedResponse.<CashierSessionResponse>builder()
+                .items(List.of(openResponse))
+                .meta(PagedResponse.Meta.builder().page(0).size(25).totalElements(1).totalPages(1).build())
+                .build();
+        when(sessionService.findAll(any())).thenReturn(paged);
 
         mockMvc.perform(get("/api/sessions"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].employeeUsername").value("cashier1"));
+                .andExpect(jsonPath("$.data.items[0].employeeUsername").value("cashier1"))
+                .andExpect(jsonPath("$.data.meta.totalElements").value(1));
     }
 
     @Test

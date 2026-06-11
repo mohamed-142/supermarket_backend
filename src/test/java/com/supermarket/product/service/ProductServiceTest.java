@@ -4,10 +4,12 @@ import com.supermarket.category.entity.Category;
 import com.supermarket.category.repository.CategoryRepository;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.product.dto.request.CreateProductRequest;
 import com.supermarket.product.dto.request.UpdateProductRequest;
 import com.supermarket.product.dto.response.ProductResponse;
 import com.supermarket.product.entity.Product;
+import com.supermarket.product.entity.UnitOfMeasure;
 import com.supermarket.product.mapper.ProductMapper;
 import com.supermarket.product.repository.ProductRepository;
 import com.supermarket.product.service.impl.ProductServiceImpl;
@@ -17,6 +19,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -56,7 +62,7 @@ class ProductServiceTest {
         product.setCostPrice(new BigDecimal("750.00"));
         product.setStockQuantity(10);
         product.setMinimumStockLevel(2);
-        product.setUnitOfMeasure("PCS");
+        product.setUnitOfMeasure(UnitOfMeasure.PIECE);
         product.setCategory(category);
         product.setIsActive(true);
 
@@ -68,7 +74,7 @@ class ProductServiceTest {
                 .costPrice(new BigDecimal("750.00"))
                 .stockQuantity(10)
                 .minimumStockLevel(2)
-                .unitOfMeasure("PCS")
+                .unitOfMeasure(UnitOfMeasure.PIECE)
                 .categoryId(1L)
                 .categoryName("Electronics")
                 .isActive(true)
@@ -81,7 +87,7 @@ class ProductServiceTest {
         createRequest.setCostPrice(new BigDecimal("750.00"));
         createRequest.setStockQuantity(10);
         createRequest.setMinimumStockLevel(2);
-        createRequest.setUnitOfMeasure("PCS");
+        createRequest.setUnitOfMeasure(UnitOfMeasure.PIECE);
         createRequest.setCategoryId(1L);
 
         updateRequest = new UpdateProductRequest();
@@ -91,7 +97,7 @@ class ProductServiceTest {
         updateRequest.setCostPrice(new BigDecimal("800.00"));
         updateRequest.setStockQuantity(8);
         updateRequest.setMinimumStockLevel(2);
-        updateRequest.setUnitOfMeasure("PCS");
+        updateRequest.setUnitOfMeasure(UnitOfMeasure.PIECE);
         updateRequest.setCategoryId(1L);
         updateRequest.setIsActive(true);
     }
@@ -173,13 +179,17 @@ class ProductServiceTest {
 
     @Test
     void findAll_success() {
-        when(productRepository.findAll()).thenReturn(List.of(product));
+        Pageable pageable = PageRequest.of(0, 25);
+        Page<Product> page = new PageImpl<>(List.of(product));
+
+        when(productRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class)))
+                .thenReturn(page);
         when(productMapper.toResponse(product)).thenReturn(productResponse);
 
-        List<ProductResponse> result = productService.findAll();
+        PagedResponse<ProductResponse> result = productService.findAll(null, null, null, pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getSku()).isEqualTo("SKU-001");
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getSku()).isEqualTo("SKU-001");
     }
 
     // --- update ---

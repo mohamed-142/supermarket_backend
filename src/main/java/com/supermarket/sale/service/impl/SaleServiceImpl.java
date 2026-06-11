@@ -9,6 +9,7 @@ import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.product.entity.Product;
 import com.supermarket.product.repository.ProductRepository;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.sale.dto.request.CreateSaleRequest;
 import com.supermarket.sale.dto.request.SaleItemRequest;
 import com.supermarket.sale.dto.response.SaleResponse;
@@ -19,6 +20,7 @@ import com.supermarket.sale.repository.SaleRepository;
 import com.supermarket.sale.service.SaleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -127,8 +129,8 @@ public class SaleServiceImpl implements SaleService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SaleResponse> findAll() {
-        return saleRepository.findAll().stream().map(saleMapper::toResponse).toList();
+    public PagedResponse<SaleResponse> findAll(Pageable pageable) {
+        return PagedResponse.of(saleRepository.findAll(pageable).map(saleMapper::toResponse));
     }
 
     @Override
@@ -139,8 +141,8 @@ public class SaleServiceImpl implements SaleService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SaleResponse> findByEmployee(Long employeeId) {
-        return saleRepository.findByEmployeeId(employeeId).stream().map(saleMapper::toResponse).toList();
+    public PagedResponse<SaleResponse> findByEmployee(Long employeeId, Pageable pageable) {
+        return PagedResponse.of(saleRepository.findByEmployeeId(employeeId, pageable).map(saleMapper::toResponse));
     }
 
     private List<ResolvedItem> resolveAndValidate(List<SaleItemRequest> items) {

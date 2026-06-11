@@ -7,6 +7,7 @@ import com.supermarket.category.dto.response.CategoryResponse;
 import com.supermarket.category.service.CategoryService;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,11 +26,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(CategoryController.class)
+@WebMvcTest(value = CategoryController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class CategoryControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -61,6 +64,7 @@ class CategoryControllerTest {
         when(categoryService.create(any())).thenReturn(categoryResponse);
 
         mockMvc.perform(post("/api/categories")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -76,6 +80,7 @@ class CategoryControllerTest {
         request.setName("Electronics");
 
         mockMvc.perform(post("/api/categories")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -87,6 +92,7 @@ class CategoryControllerTest {
         request.setName("Electronics");
 
         mockMvc.perform(post("/api/categories")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
@@ -99,6 +105,7 @@ class CategoryControllerTest {
         request.setName("");
 
         mockMvc.perform(post("/api/categories")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -115,6 +122,7 @@ class CategoryControllerTest {
         when(categoryService.create(any())).thenThrow(new DuplicateResourceException("Category with name 'Electronics' already exists"));
 
         mockMvc.perform(post("/api/categories")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict())
@@ -149,12 +157,16 @@ class CategoryControllerTest {
     @Test
     @WithMockUser
     void getAllCategories_returns200() throws Exception {
-        when(categoryService.findAll()).thenReturn(List.of(categoryResponse));
+        PagedResponse<CategoryResponse> paged = PagedResponse.<CategoryResponse>builder()
+                .items(List.of(categoryResponse))
+                .meta(PagedResponse.Meta.builder().page(0).size(25).totalElements(1).totalPages(1).build())
+                .build();
+        when(categoryService.findAll(any(Pageable.class))).thenReturn(paged);
 
         mockMvc.perform(get("/api/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].name").value("Electronics"));
+                .andExpect(jsonPath("$.data.items[0].name").value("Electronics"));
     }
 
     // --- PUT /api/categories/{id} ---
@@ -173,6 +185,7 @@ class CategoryControllerTest {
         when(categoryService.update(eq(1L), any())).thenReturn(updated);
 
         mockMvc.perform(put("/api/categories/1")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -189,6 +202,7 @@ class CategoryControllerTest {
                 .thenThrow(new ResourceNotFoundException("Category not found with id: 99"));
 
         mockMvc.perform(put("/api/categories/99")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -198,10 +212,10 @@ class CategoryControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void deleteCategory_asAdmin_returns200() throws Exception {
-        mockMvc.perform(delete("/api/categories/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+    void deleteCategory_asAdmin_returns204() throws Exception {
+        mockMvc.perform(delete("/api/categories/1")
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
     }
 
     @Test
@@ -210,7 +224,8 @@ class CategoryControllerTest {
         doThrow(new ResourceNotFoundException("Category not found with id: 99"))
                 .when(categoryService).delete(99L);
 
-        mockMvc.perform(delete("/api/categories/99"))
+        mockMvc.perform(delete("/api/categories/99")
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
     }
 }

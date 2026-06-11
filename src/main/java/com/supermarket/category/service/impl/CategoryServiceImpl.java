@@ -7,14 +7,16 @@ import com.supermarket.category.entity.Category;
 import com.supermarket.category.mapper.CategoryMapper;
 import com.supermarket.category.repository.CategoryRepository;
 import com.supermarket.category.service.CategoryService;
+import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
+import com.supermarket.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Slf4j
 @Service
@@ -23,6 +25,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
+    private final ProductRepository productRepository;
 
     @Override
     @Transactional
@@ -45,10 +48,8 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CategoryResponse> findAll() {
-        return categoryRepository.findAll().stream()
-                .map(categoryMapper::toResponse)
-                .toList();
+    public PagedResponse<CategoryResponse> findAll(Pageable pageable) {
+        return PagedResponse.of(categoryRepository.findAll(pageable).map(categoryMapper::toResponse));
     }
 
     @Override
@@ -71,6 +72,10 @@ public class CategoryServiceImpl implements CategoryService {
     public void delete(Long id) {
         if (!categoryRepository.existsById(id)) {
             throw new ResourceNotFoundException("Category not found with id: " + id);
+        }
+        if (!productRepository.findByCategoryId(id).isEmpty()) {
+            throw new BusinessValidationException(
+                    "Cannot delete category with id " + id + " because it still has products assigned to it");
         }
         categoryRepository.deleteById(id);
         log.info("Category deleted with id={}", id);

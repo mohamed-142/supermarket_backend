@@ -190,7 +190,7 @@ class ReportServiceTest {
         Sale cashSale = buildSale(PaymentMethod.CASH, "250.00", "0.00");
         cashSale.setSession(session);
 
-        when(sessionRepository.findByStatus(SessionStatus.CLOSED)).thenReturn(List.of(session));
+        when(sessionRepository.findAll()).thenReturn(List.of(session));
         when(saleRepository.findBySessionId(10L)).thenReturn(List.of(cashSale));
 
         List<SessionSummaryReportResponse> result = reportService.getSessionSummaries();

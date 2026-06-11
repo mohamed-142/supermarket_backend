@@ -3,6 +3,7 @@ package com.supermarket.employee.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
 import com.supermarket.employee.dto.request.ChangePasswordRequest;
@@ -26,11 +27,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(EmployeeController.class)
+@WebMvcTest(value = EmployeeController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class EmployeeControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -76,12 +78,17 @@ class EmployeeControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void getAllEmployees_asAdmin_returns200() throws Exception {
-        when(employeeService.findAll()).thenReturn(List.of(employeeResponse));
+    void getAllEmployees_asAdmin_returns200WithPagedStructure() throws Exception {
+        PagedResponse<EmployeeResponse> paged = PagedResponse.<EmployeeResponse>builder()
+                .items(List.of(employeeResponse))
+                .meta(PagedResponse.Meta.builder().page(0).size(25).totalElements(1).totalPages(1).build())
+                .build();
+        when(employeeService.findAll(any())).thenReturn(paged);
 
         mockMvc.perform(get("/api/employees"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].username").value("johndoe"));
+                .andExpect(jsonPath("$.data.items[0].username").value("johndoe"))
+                .andExpect(jsonPath("$.data.meta.totalElements").value(1));
     }
 
     @Test
@@ -128,6 +135,7 @@ class EmployeeControllerTest {
         when(employeeService.create(any())).thenReturn(employeeResponse);
 
         mockMvc.perform(post("/api/employees")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -145,6 +153,7 @@ class EmployeeControllerTest {
         request.setRole(Role.CASHIER);
 
         mockMvc.perform(post("/api/employees")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -160,6 +169,7 @@ class EmployeeControllerTest {
         request.setRole(Role.CASHIER);
 
         mockMvc.perform(post("/api/employees")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -179,6 +189,7 @@ class EmployeeControllerTest {
                 .thenThrow(new DuplicateResourceException("Employee with username 'johndoe' already exists"));
 
         mockMvc.perform(post("/api/employees")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict())
@@ -200,6 +211,7 @@ class EmployeeControllerTest {
         when(employeeService.update(eq(1L), any())).thenReturn(updated);
 
         mockMvc.perform(put("/api/employees/1")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -218,6 +230,7 @@ class EmployeeControllerTest {
                 .thenThrow(new ResourceNotFoundException("Employee not found with id: 99"));
 
         mockMvc.perform(put("/api/employees/99")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -232,6 +245,7 @@ class EmployeeControllerTest {
         request.setNewPassword("newPassword123");
 
         mockMvc.perform(patch("/api/employees/1/password")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -245,6 +259,7 @@ class EmployeeControllerTest {
         request.setNewPassword("short");
 
         mockMvc.perform(patch("/api/employees/1/password")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -255,10 +270,10 @@ class EmployeeControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void deleteEmployee_asAdmin_returns200() throws Exception {
-        mockMvc.perform(delete("/api/employees/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+    void deleteEmployee_asAdmin_returns204() throws Exception {
+        mockMvc.perform(delete("/api/employees/1")
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
     }
 
     @Test
@@ -267,7 +282,8 @@ class EmployeeControllerTest {
         doThrow(new ResourceNotFoundException("Employee not found with id: 99"))
                 .when(employeeService).delete(99L);
 
-        mockMvc.perform(delete("/api/employees/99"))
+        mockMvc.perform(delete("/api/employees/99")
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
     }
 }

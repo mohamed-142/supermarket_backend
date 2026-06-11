@@ -10,18 +10,19 @@ import com.supermarket.cashier.repository.CashierSessionRepository;
 import com.supermarket.cashier.service.CashierSessionService;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.sale.entity.PaymentMethod;
 import com.supermarket.sale.repository.SaleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Slf4j
 @Service
@@ -111,17 +112,13 @@ public class CashierSessionServiceImpl implements CashierSessionService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CashierSessionResponse> findAll() {
-        return sessionRepository.findAll().stream()
-                .map(sessionMapper::toResponse)
-                .toList();
+    public PagedResponse<CashierSessionResponse> findAll(Pageable pageable) {
+        return PagedResponse.of(sessionRepository.findAll(pageable).map(sessionMapper::toResponse));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CashierSessionResponse> findByEmployee(Long employeeId) {
-        return sessionRepository.findByEmployeeId(employeeId).stream()
-                .map(sessionMapper::toResponse)
-                .toList();
+    public PagedResponse<CashierSessionResponse> findByEmployee(Long employeeId, Pageable pageable) {
+        return PagedResponse.of(sessionRepository.findByEmployeeId(employeeId, pageable).map(sessionMapper::toResponse));
     }
 }

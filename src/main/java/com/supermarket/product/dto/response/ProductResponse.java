@@ -1,5 +1,6 @@
 package com.supermarket.product.dto.response;
 
+import com.supermarket.product.entity.UnitOfMeasure;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -19,7 +20,7 @@ public class ProductResponse {
     private final BigDecimal costPrice;
     private final Integer stockQuantity;
     private final Integer minimumStockLevel;
-    private final String unitOfMeasure;
+    private final UnitOfMeasure unitOfMeasure;
     private final Long categoryId;
     private final String categoryName;
     private final Boolean isActive;

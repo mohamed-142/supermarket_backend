@@ -2,6 +2,7 @@ package com.supermarket.employee.service.impl;
 
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.dto.request.ChangePasswordRequest;
 import com.supermarket.employee.dto.request.CreateEmployeeRequest;
 import com.supermarket.employee.dto.request.UpdateEmployeeRequest;
@@ -12,11 +13,10 @@ import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.employee.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Slf4j
 @Service
@@ -61,10 +61,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> findAll() {
-        return employeeRepository.findAll().stream()
-                .map(employeeMapper::toResponse)
-                .toList();
+    public PagedResponse<EmployeeResponse> findAll(Pageable pageable) {
+        return PagedResponse.of(employeeRepository.findAll(pageable).map(employeeMapper::toResponse));
     }
 
     @Override

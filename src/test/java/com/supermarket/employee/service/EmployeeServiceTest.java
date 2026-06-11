@@ -2,6 +2,7 @@ package com.supermarket.employee.service;
 
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.dto.request.ChangePasswordRequest;
 import com.supermarket.employee.dto.request.CreateEmployeeRequest;
 import com.supermarket.employee.dto.request.UpdateEmployeeRequest;
@@ -19,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -142,13 +146,15 @@ class EmployeeServiceTest {
 
     @Test
     void findAll_success() {
-        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+        var pageable = PageRequest.of(0, 25);
+        when(employeeRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(employee), pageable, 1));
         when(employeeMapper.toResponse(employee)).thenReturn(employeeResponse);
 
-        List<EmployeeResponse> result = employeeService.findAll();
+        PagedResponse<EmployeeResponse> result = employeeService.findAll(pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getUsername()).isEqualTo("johndoe");
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getUsername()).isEqualTo("johndoe");
+        assertThat(result.getMeta().getTotalElements()).isEqualTo(1);
     }
 
     // --- update ---

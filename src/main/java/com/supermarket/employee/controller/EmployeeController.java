@@ -1,6 +1,7 @@
 package com.supermarket.employee.controller;
 
 import com.supermarket.common.response.ApiResponse;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.dto.request.ChangePasswordRequest;
 import com.supermarket.employee.dto.request.CreateEmployeeRequest;
 import com.supermarket.employee.dto.request.UpdateEmployeeRequest;
@@ -11,13 +12,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(name = "Employees", description = "Employee management")
 @SecurityRequirement(name = "Bearer Authentication")
@@ -35,11 +37,18 @@ public class EmployeeController {
                 employeeService.findByUsername(authentication.getName())));
     }
 
-    @Operation(summary = "Get all employees")
+    @Operation(summary = "Get all employees (paginated)")
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<List<EmployeeResponse>>> findAll() {
-        return ResponseEntity.ok(ApiResponse.success(employeeService.findAll()));
+    public ResponseEntity<ApiResponse<PagedResponse<EmployeeResponse>>> findAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(defaultValue = "fullName,asc") String sort) {
+        String[] parts = sort.split(",");
+        Sort.Direction direction = parts.length > 1 && parts[1].equalsIgnoreCase("desc")
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(direction, parts[0]));
+        return ResponseEntity.ok(ApiResponse.success(employeeService.findAll(pageable)));
     }
 
     @Operation(summary = "Get an employee by ID")

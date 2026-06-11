@@ -5,6 +5,7 @@ import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.repository.CashierSessionRepository;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.entity.Role;
 import com.supermarket.employee.repository.EmployeeRepository;
@@ -25,6 +26,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -70,6 +74,7 @@ class SaleServiceTest {
         product.setSku("SKU-001");
         product.setSellingPrice(new BigDecimal("999.99"));
         product.setStockQuantity(10);
+        product.setMinimumStockLevel(2);
         product.setIsActive(true);
 
         saleResponse = SaleResponse.builder()
@@ -229,10 +234,12 @@ class SaleServiceTest {
     @Test
     void findAll_success() {
         Sale sale = new Sale();
-        when(saleRepository.findAll()).thenReturn(List.of(sale));
+        var pageable = PageRequest.of(0, 25);
+        when(saleRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(sale), pageable, 1));
         when(saleMapper.toResponse(sale)).thenReturn(saleResponse);
 
-        List<SaleResponse> result = saleService.findAll();
-        assertThat(result).hasSize(1);
+        PagedResponse<SaleResponse> result = saleService.findAll(pageable);
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getMeta().getTotalElements()).isEqualTo(1);
     }
 }

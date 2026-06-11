@@ -10,6 +10,7 @@ import com.supermarket.cashier.repository.CashierSessionRepository;
 import com.supermarket.cashier.service.impl.CashierSessionServiceImpl;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.entity.Role;
 import com.supermarket.employee.repository.EmployeeRepository;
@@ -23,6 +24,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -204,11 +208,14 @@ class CashierSessionServiceTest {
 
     @Test
     void findAll_success() {
-        when(sessionRepository.findAll()).thenReturn(List.of(openSession));
+        var pageable = PageRequest.of(0, 25);
+        when(sessionRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(openSession), pageable, 1));
         when(sessionMapper.toResponse(openSession)).thenReturn(sessionResponse);
 
-        List<CashierSessionResponse> result = sessionService.findAll();
+        PagedResponse<CashierSessionResponse> result = sessionService.findAll(pageable);
 
-        assertThat(result).hasSize(1);
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getMeta().getTotalElements()).isEqualTo(1);
     }
 }

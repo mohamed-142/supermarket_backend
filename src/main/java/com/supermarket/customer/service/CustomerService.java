@@ -1,10 +1,10 @@
 package com.supermarket.customer.service;
 
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.customer.dto.request.CreateCustomerRequest;
 import com.supermarket.customer.dto.request.UpdateCustomerRequest;
 import com.supermarket.customer.dto.response.CustomerResponse;
-
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 public interface CustomerService {
 
@@ -12,9 +12,7 @@ public interface CustomerService {
 
     CustomerResponse findById(Long id);
 
-    List<CustomerResponse> findAll();
-
-    List<CustomerResponse> findAllActive();
+    PagedResponse<CustomerResponse> findAll(String search, Boolean activeOnly, Pageable pageable);
 
     CustomerResponse update(Long id, UpdateCustomerRequest request);
 

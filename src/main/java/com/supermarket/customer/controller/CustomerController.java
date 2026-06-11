@@ -1,6 +1,7 @@
 package com.supermarket.customer.controller;
 
 import com.supermarket.common.response.ApiResponse;
+import com.supermarket.common.response.PagedResponse;
 import com.supermarket.customer.dto.request.CreateCustomerRequest;
 import com.supermarket.customer.dto.request.UpdateCustomerRequest;
 import com.supermarket.customer.dto.response.CustomerResponse;
@@ -10,12 +11,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(name = "Customers", description = "Customer management")
 @SecurityRequirement(name = "Bearer Authentication")
@@ -41,14 +43,17 @@ public class CustomerController {
         return ResponseEntity.ok(ApiResponse.success(customerService.findById(id)));
     }
 
-    @Operation(summary = "Get all customers")
+    @Operation(summary = "Get all customers (paginated, filterable by search / activeOnly)")
     @GetMapping
-    public ResponseEntity<ApiResponse<List<CustomerResponse>>> findAll(
-            @RequestParam(required = false) Boolean activeOnly) {
-        List<CustomerResponse> result = Boolean.TRUE.equals(activeOnly)
-                ? customerService.findAllActive()
-                : customerService.findAll();
-        return ResponseEntity.ok(ApiResponse.success(result));
+    public ResponseEntity<ApiResponse<PagedResponse<CustomerResponse>>> findAll(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Boolean activeOnly,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(defaultValue = "fullName,asc") String sort) {
+        Pageable pageable = buildPageable(page, size, sort);
+        return ResponseEntity.ok(ApiResponse.success(
+                customerService.findAll(search, activeOnly, pageable)));
     }
 
     @Operation(summary = "Update a customer")
@@ -67,5 +72,13 @@ public class CustomerController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         customerService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private Pageable buildPageable(int page, int size, String sort) {
+        size = Math.min(size, 100);
+        String[] parts = sort.split(",");
+        Sort.Direction direction = parts.length > 1 && parts[1].equalsIgnoreCase("desc")
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        return PageRequest.of(page, size, Sort.by(direction, parts[0]));
     }
 }
