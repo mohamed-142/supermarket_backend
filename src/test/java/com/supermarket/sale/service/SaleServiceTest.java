@@ -22,6 +22,7 @@ import com.supermarket.sale.service.impl.SaleServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,6 +32,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -104,9 +106,9 @@ class SaleServiceTest {
     @Test
     void create_success() {
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
-        when(sessionRepository.findByEmployeeIdAndStatus(1L, SessionStatus.OPEN))
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.of(openSession));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
         when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> {
             Sale s = inv.getArgument(0);
             ReflectionTestUtils.setField(s, "id", 1L);
@@ -125,7 +127,7 @@ class SaleServiceTest {
     @Test
     void create_noOpenSession_throwsBusinessValidationException() {
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
-        when(sessionRepository.findByEmployeeIdAndStatus(1L, SessionStatus.OPEN))
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
@@ -138,9 +140,9 @@ class SaleServiceTest {
     @Test
     void create_productNotFound_throwsResourceNotFoundException() {
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
-        when(sessionRepository.findByEmployeeIdAndStatus(1L, SessionStatus.OPEN))
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.of(openSession));
-        when(productRepository.findById(1L)).thenReturn(Optional.empty());
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of());
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -151,9 +153,9 @@ class SaleServiceTest {
     void create_productInactive_throwsBusinessValidationException() {
         product.setIsActive(false);
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
-        when(sessionRepository.findByEmployeeIdAndStatus(1L, SessionStatus.OPEN))
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.of(openSession));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
@@ -164,9 +166,9 @@ class SaleServiceTest {
     void create_insufficientStock_throwsBusinessValidationException() {
         product.setStockQuantity(0);
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
-        when(sessionRepository.findByEmployeeIdAndStatus(1L, SessionStatus.OPEN))
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.of(openSession));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
@@ -178,9 +180,9 @@ class SaleServiceTest {
         createRequest.setDiscount(new BigDecimal("99.99"));
 
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
-        when(sessionRepository.findByEmployeeIdAndStatus(1L, SessionStatus.OPEN))
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.of(openSession));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
         when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> {
             Sale s = inv.getArgument(0);
             ReflectionTestUtils.setField(s, "id", 1L);
@@ -192,6 +194,139 @@ class SaleServiceTest {
 
         saleService.create(createRequest, "cashier1");
         verify(saleRepository).save(any(Sale.class));
+    }
+
+    @Test
+    void create_duplicateProductLines_areMergedIntoOneItemAndStockCheckedOnTotal() {
+        createRequest.setItems(List.of(item(1L, 4), item(1L, 3)));
+
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
+
+        saleService.create(createRequest, "cashier1");
+
+        ArgumentCaptor<Sale> saved = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository).save(saved.capture());
+        assertThat(saved.getValue().getItems()).hasSize(1);
+        assertThat(saved.getValue().getItems().get(0).getQuantity()).isEqualTo(7);
+        assertThat(saved.getValue().getSubtotal()).isEqualByComparingTo("6999.93");
+        assertThat(product.getStockQuantity()).isEqualTo(3);
+    }
+
+    @Test
+    void create_duplicateProductLinesExceedingStockTogether_throwsBusinessValidationException() {
+        // each line alone fits in stock (10), but together they do not
+        createRequest.setItems(List.of(item(1L, 6), item(1L, 5)));
+
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
+
+        assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
+                .isInstanceOf(BusinessValidationException.class)
+                .hasMessageContaining("Available: 10, requested: 11");
+
+        assertThat(product.getStockQuantity()).isEqualTo(10);
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void create_locksEachDistinctProductOnce() {
+        Product milk = new Product();
+        ReflectionTestUtils.setField(milk, "id", 2L);
+        milk.setName("Milk");
+        milk.setSellingPrice(new BigDecimal("2.50"));
+        milk.setStockQuantity(50);
+        milk.setMinimumStockLevel(5);
+        milk.setIsActive(true);
+        createRequest.setItems(List.of(item(2L, 1), item(1L, 1), item(2L, 2)));
+
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product, milk));
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
+
+        saleService.create(createRequest, "cashier1");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<Long>> ids = ArgumentCaptor.forClass(Collection.class);
+        verify(productRepository).findAllByIdForUpdate(ids.capture());
+        assertThat(ids.getValue()).containsExactlyInAnyOrder(1L, 2L);
+        assertThat(milk.getStockQuantity()).isEqualTo(47);
+        assertThat(product.getStockQuantity()).isEqualTo(9);
+    }
+
+    @Test
+    void create_discountGreaterThanSubtotal_throwsBusinessValidationException() {
+        createRequest.setDiscount(new BigDecimal("1000.00")); // subtotal is 999.99
+
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
+
+        assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
+                .isInstanceOf(BusinessValidationException.class)
+                .hasMessageContaining("cannot exceed the subtotal");
+
+        assertThat(product.getStockQuantity()).isEqualTo(10);
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void create_discountEqualToSubtotal_producesZeroTotal() {
+        createRequest.setDiscount(new BigDecimal("999.99"));
+
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
+
+        saleService.create(createRequest, "cashier1");
+
+        ArgumentCaptor<Sale> saved = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository).save(saved.capture());
+        assertThat(saved.getValue().getTotal()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void create_stockReachesMinimumLevel_stillSucceeds() {
+        product.setStockQuantity(3);
+        createRequest.setItems(List.of(item(1L, 3)));
+
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
+
+        saleService.create(createRequest, "cashier1");
+
+        assertThat(product.getStockQuantity()).isZero();
+        verify(productRepository).save(product);
+    }
+
+    @Test
+    void create_employeeNotFound_throwsResourceNotFoundException() {
+        when(employeeRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> saleService.create(createRequest, "ghost"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void create_generatesReceiptNumberAndPriceSnapshot() {
+        stubOpenSession();
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(product));
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
+
+        saleService.create(createRequest, "cashier1");
+
+        ArgumentCaptor<Sale> saved = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository).save(saved.capture());
+        assertThat(saved.getValue().getReceiptNumber()).matches("REC-\\d{8}-[0-9A-F]{8}");
+        assertThat(saved.getValue().getSession()).isSameAs(openSession);
+        assertThat(saved.getValue().getItems().get(0).getUnitPrice()).isEqualByComparingTo("999.99");
     }
 
     // --- findById ---
@@ -241,5 +376,47 @@ class SaleServiceTest {
         PagedResponse<SaleResponse> result = saleService.findAll(pageable);
         assertThat(result.getItems()).hasSize(1);
         assertThat(result.getMeta().getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
+    void findByReceiptNumber_notFound_throwsResourceNotFoundException() {
+        when(saleRepository.findByReceiptNumber("NOPE")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> saleService.findByReceiptNumber("NOPE"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("NOPE");
+    }
+
+    @Test
+    void findBySession_success() {
+        Sale sale = new Sale();
+        when(saleRepository.findBySessionId(10L)).thenReturn(List.of(sale));
+        when(saleMapper.toResponse(sale)).thenReturn(saleResponse);
+
+        assertThat(saleService.findBySession(10L)).containsExactly(saleResponse);
+    }
+
+    @Test
+    void findByEmployee_success() {
+        Sale sale = new Sale();
+        var pageable = PageRequest.of(0, 25);
+        when(saleRepository.findByEmployeeId(1L, pageable)).thenReturn(new PageImpl<>(List.of(sale), pageable, 1));
+        when(saleMapper.toResponse(sale)).thenReturn(saleResponse);
+
+        PagedResponse<SaleResponse> result = saleService.findByEmployee(1L, pageable);
+        assertThat(result.getItems()).containsExactly(saleResponse);
+    }
+
+    private void stubOpenSession() {
+        when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
+        when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
+                .thenReturn(Optional.of(openSession));
+    }
+
+    private static SaleItemRequest item(Long productId, int quantity) {
+        SaleItemRequest request = new SaleItemRequest();
+        request.setProductId(productId);
+        request.setQuantity(quantity);
+        return request;
     }
 }

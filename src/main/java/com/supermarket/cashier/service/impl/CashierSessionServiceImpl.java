@@ -10,13 +10,16 @@ import com.supermarket.cashier.repository.CashierSessionRepository;
 import com.supermarket.cashier.service.CashierSessionService;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.exception.UnauthorizedOperationException;
 import com.supermarket.common.response.PagedResponse;
 import com.supermarket.employee.entity.Employee;
+import com.supermarket.employee.entity.Role;
 import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.sale.entity.PaymentMethod;
 import com.supermarket.sale.repository.SaleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,16 +55,35 @@ public class CashierSessionServiceImpl implements CashierSessionService {
         session.setOpeningCash(request.getOpeningCash());
         session.setStatus(SessionStatus.OPEN);
 
-        CashierSession saved = sessionRepository.save(session);
+        CashierSession saved;
+        try {
+            saved = sessionRepository.saveAndFlush(session);
+        } catch (DataIntegrityViolationException ex) {
+            // A concurrent request opened a session first - rejected by the single-open-session unique index
+            log.warn("Session open blocked by concurrent request: employee='{}'", username);
+            throw new BusinessValidationException(
+                    "Employee already has an open session. Close it before opening a new one.");
+        }
         log.info("Session opened: id={}, employee={}", saved.getId(), username);
         return sessionMapper.toResponse(saved);
     }
 
     @Override
     @Transactional
-    public CashierSessionResponse closeSession(Long sessionId, CloseSessionRequest request) {
-        CashierSession session = sessionRepository.findById(sessionId)
+    public CashierSessionResponse closeSession(Long sessionId, String username, CloseSessionRequest request) {
+        Employee caller = employeeRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + username));
+
+        // Locked so no sale can be added to the session while its cash totals are computed
+        CashierSession session = sessionRepository.findByIdForUpdate(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found with id: " + sessionId));
+
+        boolean isOwner = session.getEmployee().getId().equals(caller.getId());
+        if (!isOwner && caller.getRole() != Role.ADMIN) {
+            log.warn("Session close denied: employee='{}' attempted to close session id={} owned by employee id={}",
+                    username, sessionId, session.getEmployee().getId());
+            throw new UnauthorizedOperationException("You can only close your own cashier session");
+        }
 
         if (session.getStatus() == SessionStatus.CLOSED) {
             log.warn("Session close blocked: session id={} is already closed", sessionId);
@@ -80,8 +102,8 @@ public class CashierSessionServiceImpl implements CashierSessionService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal expectedClosingCash = saved.getOpeningCash().add(cashSalesTotal);
 
-        log.info("Session closed: id={}, expected={}, actual={}",
-                sessionId, expectedClosingCash, request.getClosingCash());
+        log.info("Session closed: id={}, closedBy={}, expected={}, actual={}",
+                sessionId, username, expectedClosingCash, request.getClosingCash());
 
         return sessionMapper.toResponse(saved).toBuilder()
                 .expectedClosingCash(expectedClosingCash)

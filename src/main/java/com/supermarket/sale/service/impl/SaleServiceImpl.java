@@ -28,8 +28,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -49,8 +53,9 @@ public class SaleServiceImpl implements SaleService {
         Employee employee = employeeRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + currentUsername));
 
+        // Locked so the session cannot be closed while this sale is being recorded
         CashierSession session = sessionRepository
-                .findByEmployeeIdAndStatus(employee.getId(), SessionStatus.OPEN)
+                .findByEmployeeIdAndStatusForUpdate(employee.getId(), SessionStatus.OPEN)
                 .orElseThrow(() -> {
                     log.warn("Sale rejected: no open session for employee='{}'", currentUsername);
                     return new BusinessValidationException(
@@ -65,6 +70,11 @@ public class SaleServiceImpl implements SaleService {
                 .map(i -> i.unitPrice().multiply(BigDecimal.valueOf(i.quantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal discount = request.getDiscount() != null ? request.getDiscount() : BigDecimal.ZERO;
+        if (discount.compareTo(subtotal) > 0) {
+            log.warn("Sale rejected: discount={} exceeds subtotal={} for employee='{}'", discount, subtotal, currentUsername);
+            throw new BusinessValidationException(
+                    "Discount (" + discount + ") cannot exceed the subtotal (" + subtotal + ")");
+        }
         BigDecimal tax = BigDecimal.ZERO;
         BigDecimal total = subtotal.subtract(discount).add(tax);
 
@@ -145,11 +155,26 @@ public class SaleServiceImpl implements SaleService {
         return PagedResponse.of(saleRepository.findByEmployeeId(employeeId, pageable).map(saleMapper::toResponse));
     }
 
+    /**
+     * Merges duplicate product lines, locks the product rows and validates availability.
+     * Locking guarantees that the stock check and the stock decrement see the same value,
+     * so concurrent sales cannot oversell a product.
+     */
     private List<ResolvedItem> resolveAndValidate(List<SaleItemRequest> items) {
-        return items.stream().map(req -> {
-            Product product = productRepository.findById(req.getProductId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Product not found with id: " + req.getProductId()));
+        Map<Long, Integer> quantitiesByProduct = new LinkedHashMap<>();
+        items.forEach(req -> quantitiesByProduct.merge(req.getProductId(), req.getQuantity(), Integer::sum));
+
+        Map<Long, Product> lockedProducts = productRepository.findAllByIdForUpdate(quantitiesByProduct.keySet())
+                .stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        return quantitiesByProduct.entrySet().stream().map(entry -> {
+            Long productId = entry.getKey();
+            int quantity = entry.getValue();
+            Product product = lockedProducts.get(productId);
+            if (product == null) {
+                throw new ResourceNotFoundException("Product not found with id: " + productId);
+            }
 
             if (!Boolean.TRUE.equals(product.getIsActive())) {
                 log.warn("Sale blocked: product id={} sku='{}' is inactive", product.getId(), product.getSku());
@@ -157,16 +182,16 @@ public class SaleServiceImpl implements SaleService {
                         "Product '" + product.getName() + "' is not available for sale");
             }
 
-            if (product.getStockQuantity() < req.getQuantity()) {
+            if (product.getStockQuantity() < quantity) {
                 log.warn("Sale blocked: insufficient stock for product id={} sku='{}', available={}, requested={}",
-                        product.getId(), product.getSku(), product.getStockQuantity(), req.getQuantity());
+                        product.getId(), product.getSku(), product.getStockQuantity(), quantity);
                 throw new BusinessValidationException(
                         "Insufficient stock for '" + product.getName() +
                         "'. Available: " + product.getStockQuantity() +
-                        ", requested: " + req.getQuantity());
+                        ", requested: " + quantity);
             }
 
-            return new ResolvedItem(product, req.getQuantity(), product.getSellingPrice());
+            return new ResolvedItem(product, quantity, product.getSellingPrice());
         }).toList();
     }
 

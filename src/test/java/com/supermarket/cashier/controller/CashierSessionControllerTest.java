@@ -10,6 +10,7 @@ import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.service.CashierSessionService;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.common.exception.UnauthorizedOperationException;
 import com.supermarket.common.response.PagedResponse;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
@@ -27,6 +28,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -98,7 +100,7 @@ class CashierSessionControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "CASHIER")
+    @WithMockUser(username = "cashier1", roles = "CASHIER")
     void closeSession_success_returns200() throws Exception {
         CloseSessionRequest request = new CloseSessionRequest();
         request.setClosingCash(new BigDecimal("350.00"));
@@ -109,7 +111,7 @@ class CashierSessionControllerTest {
                 .expectedClosingCash(new BigDecimal("350.00"))
                 .build();
 
-        when(sessionService.closeSession(eq(1L), any())).thenReturn(closedResponse);
+        when(sessionService.closeSession(eq(1L), eq("cashier1"), any())).thenReturn(closedResponse);
 
         mockMvc.perform(post("/api/sessions/1/close")
                         .with(csrf())
@@ -126,7 +128,7 @@ class CashierSessionControllerTest {
         CloseSessionRequest request = new CloseSessionRequest();
         request.setClosingCash(new BigDecimal("100.00"));
 
-        when(sessionService.closeSession(eq(1L), any()))
+        when(sessionService.closeSession(eq(1L), any(), any()))
                 .thenThrow(new BusinessValidationException("Session is already closed"));
 
         mockMvc.perform(post("/api/sessions/1/close")
@@ -134,6 +136,52 @@ class CashierSessionControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "cashier2", roles = "CASHIER")
+    void closeSession_notOwner_returns403() throws Exception {
+        CloseSessionRequest request = new CloseSessionRequest();
+        request.setClosingCash(new BigDecimal("100.00"));
+
+        when(sessionService.closeSession(eq(1L), eq("cashier2"), any()))
+                .thenThrow(new UnauthorizedOperationException("You can only close your own cashier session"));
+
+        mockMvc.perform(post("/api/sessions/1/close")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("You can only close your own cashier session"));
+    }
+
+    @Test
+    @WithMockUser(username = "cashier1", roles = "CASHIER")
+    void closeSession_missingClosingCash_returns400() throws Exception {
+        mockMvc.perform(post("/api/sessions/1/close")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(sessionService);
+    }
+
+    @Test
+    @WithMockUser(username = "cashier1", roles = "CASHIER")
+    void closeSession_notFound_returns404() throws Exception {
+        CloseSessionRequest request = new CloseSessionRequest();
+        request.setClosingCash(new BigDecimal("100.00"));
+
+        when(sessionService.closeSession(eq(99L), any(), any()))
+                .thenThrow(new ResourceNotFoundException("Session not found with id: 99"));
+
+        mockMvc.perform(post("/api/sessions/99/close")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound());
     }
 
     @Test

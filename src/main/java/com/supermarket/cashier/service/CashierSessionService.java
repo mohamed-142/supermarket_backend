@@ -10,7 +10,7 @@ public interface CashierSessionService {
 
     CashierSessionResponse openSession(String username, OpenSessionRequest request);
 
-    CashierSessionResponse closeSession(Long sessionId, CloseSessionRequest request);
+    CashierSessionResponse closeSession(Long sessionId, String username, CloseSessionRequest request);
 
     CashierSessionResponse findById(Long id);
 

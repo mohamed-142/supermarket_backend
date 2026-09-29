@@ -39,13 +39,15 @@ public class CashierSessionController {
                         sessionService.openSession(authentication.getName(), request)));
     }
 
-    @Operation(summary = "Close a cashier session")
+    @Operation(summary = "Close a cashier session",
+            description = "Cashiers may close only their own session; admins may close any session")
     @PostMapping("/{id}/close")
     public ResponseEntity<ApiResponse<CashierSessionResponse>> closeSession(
             @PathVariable Long id,
-            @Valid @RequestBody CloseSessionRequest request) {
+            @Valid @RequestBody CloseSessionRequest request,
+            Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success("Session closed successfully",
-                sessionService.closeSession(id, request)));
+                sessionService.closeSession(id, authentication.getName(), request)));
     }
 
     @Operation(summary = "Get current active session for authenticated employee")
