@@ -1,5 +1,7 @@
 package com.supermarket.cashier.controller;
 
+import com.supermarket.common.security.MethodSecurityTestConfig;
+import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supermarket.cashier.dto.request.CloseSessionRequest;
 import com.supermarket.cashier.dto.request.OpenSessionRequest;
@@ -31,6 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(MethodSecurityTestConfig.class)
 @WebMvcTest(value = CashierSessionController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class CashierSessionControllerTest {
 

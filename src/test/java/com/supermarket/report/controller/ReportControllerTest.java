@@ -1,5 +1,7 @@
 package com.supermarket.report.controller;
 
+import com.supermarket.common.security.MethodSecurityTestConfig;
+import org.springframework.context.annotation.Import;
 import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.security.CustomUserDetailsService;
@@ -27,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(MethodSecurityTestConfig.class)
 @WebMvcTest(value = ReportController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class ReportControllerTest {
 

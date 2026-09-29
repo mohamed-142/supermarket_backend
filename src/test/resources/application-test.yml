@@ -1,8 +1,6 @@
 spring:
+  # url/username/password are supplied by @ServiceConnection (Testcontainers) in BaseIntegrationTest
   datasource:
-    url: ${spring.datasource.url}
-    username: ${spring.datasource.username}
-    password: ${spring.datasource.password}
     driver-class-name: org.postgresql.Driver
 
   jpa:

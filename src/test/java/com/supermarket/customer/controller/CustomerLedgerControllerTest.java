@@ -1,5 +1,7 @@
 package com.supermarket.customer.controller;
 
+import com.supermarket.common.security.MethodSecurityTestConfig;
+import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
@@ -32,6 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(MethodSecurityTestConfig.class)
 @WebMvcTest(value = CustomerLedgerController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class CustomerLedgerControllerTest {
 

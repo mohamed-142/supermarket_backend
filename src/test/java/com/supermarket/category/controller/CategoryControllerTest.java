@@ -1,5 +1,7 @@
 package com.supermarket.category.controller;
 
+import com.supermarket.common.security.MethodSecurityTestConfig;
+import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supermarket.category.dto.request.CreateCategoryRequest;
 import com.supermarket.category.dto.request.UpdateCategoryRequest;
@@ -31,6 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(MethodSecurityTestConfig.class)
 @WebMvcTest(value = CategoryController.class, excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
 class CategoryControllerTest {
 
