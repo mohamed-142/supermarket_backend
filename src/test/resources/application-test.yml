@@ -17,5 +17,6 @@ spring:
     locations: classpath:db/migration
 
 jwt:
-  secret: test-secret-key-only-for-testing-purposes-not-real
+  # Base64 of a test-only key: JwtService Base64-decodes the secret and HS256 needs >= 256 bits
+  secret: c3VwZXJtYXJrZXQtdGVzdC1vbmx5LWp3dC1zaWduaW5nLWtleS1ub3QtZm9yLXByb2R1Y3Rpb24tdXNlISE=
   expiration: 86400000

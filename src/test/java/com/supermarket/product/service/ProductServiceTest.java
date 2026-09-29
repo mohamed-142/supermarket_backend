@@ -253,4 +253,81 @@ class ProductServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
     }
+
+    // --- findByBarcode ---
+
+    @Test
+    void findByBarcode_success() {
+        when(productRepository.findByBarcode("6221234567890")).thenReturn(Optional.of(product));
+        when(productMapper.toResponse(product)).thenReturn(productResponse);
+
+        assertThat(productService.findByBarcode("6221234567890").getSku()).isEqualTo("SKU-001");
+    }
+
+    @Test
+    void findByBarcode_notFound_throwsResourceNotFoundException() {
+        when(productRepository.findByBarcode("000")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productService.findByBarcode("000"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("barcode: 000");
+    }
+
+    // --- findLowStock ---
+
+    @Test
+    void findLowStock_returnsMappedProducts() {
+        when(productRepository.findLowStockProducts()).thenReturn(List.of(product));
+        when(productMapper.toResponse(product)).thenReturn(productResponse);
+
+        assertThat(productService.findLowStock()).containsExactly(productResponse);
+    }
+
+    @Test
+    void findLowStock_noneBelowMinimum_returnsEmptyList() {
+        when(productRepository.findLowStockProducts()).thenReturn(List.of());
+
+        assertThat(productService.findLowStock()).isEmpty();
+    }
+
+    // --- update: remaining rules ---
+
+    @Test
+    void update_duplicateBarcode_throwsDuplicateResourceException() {
+        updateRequest.setBarcode("6221234567890");
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.existsBySkuAndIdNot("SKU-001", 1L)).thenReturn(false);
+        when(productRepository.existsByBarcodeAndIdNot("6221234567890", 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> productService.update(1L, updateRequest))
+                .isInstanceOf(DuplicateResourceException.class)
+                .hasMessageContaining("barcode");
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void update_categoryNotFound_throwsResourceNotFoundException() {
+        updateRequest.setCategoryId(99L);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.existsBySkuAndIdNot("SKU-001", 1L)).thenReturn(false);
+        when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productService.update(1L, updateRequest))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Category not found");
+    }
+
+    @Test
+    void create_blankBarcode_skipsBarcodeUniquenessCheck() {
+        createRequest.setBarcode("  ");
+        when(productRepository.existsBySku("SKU-001")).thenReturn(false);
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productMapper.toEntity(createRequest)).thenReturn(product);
+        when(productRepository.save(product)).thenReturn(product);
+        when(productMapper.toResponse(product)).thenReturn(productResponse);
+
+        productService.create(createRequest);
+
+        verify(productRepository, never()).existsByBarcode(any());
+    }
 }
