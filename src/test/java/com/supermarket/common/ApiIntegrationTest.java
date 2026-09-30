@@ -101,7 +101,12 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     // --- HTTP ---
 
     protected ResponseEntity<String> post(String url, Object body, String token) {
-        return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers(token)), String.class);
+        return post(url, body, token, null);
+    }
+
+    /** POST as a screen in {@code language} ("ar" / "en"), sent the way the frontend does: Accept-Language. */
+    protected ResponseEntity<String> post(String url, Object body, String token, String language) {
+        return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers(token, language)), String.class);
     }
 
     protected ResponseEntity<String> put(String url, Object body, String token) {
@@ -109,7 +114,11 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     }
 
     protected ResponseEntity<String> get(String url, String token) {
-        return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers(token)), String.class);
+        return get(url, token, null);
+    }
+
+    protected ResponseEntity<String> get(String url, String token, String language) {
+        return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers(token, language)), String.class);
     }
 
     protected JsonNode data(ResponseEntity<String> response) {
@@ -158,10 +167,17 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     }
 
     private static HttpHeaders headers(String token) {
+        return headers(token, null);
+    }
+
+    private static HttpHeaders headers(String token, String language) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (token != null) {
             headers.setBearerAuth(token);
+        }
+        if (language != null) {
+            headers.set(HttpHeaders.ACCEPT_LANGUAGE, language);
         }
         return headers;
     }

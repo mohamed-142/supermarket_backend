@@ -1,7 +1,10 @@
 package com.supermarket.common.exception;
 
 import com.supermarket.common.response.ApiResponse;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.MethodParameter;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
@@ -19,6 +22,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.sql.SQLException;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,31 +30,45 @@ class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
+    /** Outside a web request the handler would use the JVM's locale; pin English for these unit tests. */
+    @BeforeEach
+    void english() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+    }
+
+    @AfterEach
+    void resetLocale() {
+        LocaleContextHolder.resetLocaleContext();
+    }
+
     @Test
     void resourceNotFound_returns404() {
-        assertError(handler.handleResourceNotFound(new ResourceNotFoundException("missing")), HttpStatus.NOT_FOUND, "missing");
+        assertError(handler.handleResourceNotFound(new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 5L)),
+                HttpStatus.NOT_FOUND, "Product #5 not found");
     }
 
     @Test
     void duplicateResource_returns409() {
-        assertError(handler.handleDuplicateResource(new DuplicateResourceException("dup")), HttpStatus.CONFLICT, "dup");
+        assertError(handler.handleDuplicateResource(new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, "Dairy")),
+                HttpStatus.CONFLICT, "\"Dairy\" already exists");
     }
 
     @Test
     void businessValidation_returns400() {
-        assertError(handler.handleBusinessValidation(new BusinessValidationException("bad")), HttpStatus.BAD_REQUEST, "bad");
+        assertError(handler.handleBusinessValidation(new BusinessValidationException(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, "Milk")),
+                HttpStatus.BAD_REQUEST, "Milk is not available for sale");
     }
 
     @Test
     void unauthorizedOperation_returns403() {
-        assertError(handler.handleUnauthorizedOperation(new UnauthorizedOperationException("not yours")),
-                HttpStatus.FORBIDDEN, "not yours");
+        assertError(handler.handleUnauthorizedOperation(new UnauthorizedOperationException(ErrorMessage.SESSION_NOT_OWNER)),
+                HttpStatus.FORBIDDEN, "You can only close your own session");
     }
 
     @Test
     void badCredentials_returns401WithGenericMessage() {
         assertError(handler.handleBadCredentials(new BadCredentialsException("x")),
-                HttpStatus.UNAUTHORIZED, "Invalid username or password.");
+                HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
 
     @Test
@@ -64,9 +82,12 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void otherAuthenticationFailure_returns401() {
-        assertError(handler.handleAuthentication(new InsufficientAuthenticationException("no token")),
-                HttpStatus.UNAUTHORIZED, "no token");
+    void otherAuthenticationFailure_returns401WithoutInternalDetails() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleAuthentication(new InsufficientAuthenticationException("no token"));
+
+        assertError(response, HttpStatus.UNAUTHORIZED, "Sign-in failed");
+        assertThat(response.getBody().getMessage()).doesNotContain("no token");
     }
 
     @Test
@@ -82,7 +103,7 @@ class GlobalExceptionHandlerTest {
         MethodArgumentTypeMismatchException ex =
                 new MethodArgumentTypeMismatchException("abc", Long.class, "id", parameter, null);
 
-        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "'id' must be of type Long");
+        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "Invalid value for id");
     }
 
     @Test
@@ -92,13 +113,13 @@ class GlobalExceptionHandlerTest {
         MethodArgumentTypeMismatchException ex =
                 new MethodArgumentTypeMismatchException("abc", null, "id", parameter, null);
 
-        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "unknown");
+        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "Invalid value for id");
     }
 
     @Test
     void missingParameter_returns400() {
         assertError(handler.handleMissingParam(new MissingServletRequestParameterException("from", "LocalDate")),
-                HttpStatus.BAD_REQUEST, "'from'");
+                HttpStatus.BAD_REQUEST, "from is required");
     }
 
     @Test
@@ -114,7 +135,7 @@ class GlobalExceptionHandlerTest {
         DataIntegrityViolationException ex = new DataIntegrityViolationException("x",
                 new SQLException("ERROR: duplicate key value violates unique constraint"));
 
-        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "same unique value");
+        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "already exists");
     }
 
     @Test
@@ -122,7 +143,7 @@ class GlobalExceptionHandlerTest {
         DataIntegrityViolationException ex = new DataIntegrityViolationException("x",
                 new SQLException("violates check constraint"));
 
-        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "constraint violated");
+        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "conflicts with existing data");
     }
 
     @Test

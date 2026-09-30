@@ -13,44 +13,44 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class CreateProductRequest {
 
-    @NotBlank(message = "SKU is required")
-    @Size(max = 50, message = "SKU must not exceed 50 characters")
+    @NotBlank(message = "{validation.product.sku.required}")
+    @Size(max = 50, message = "{validation.product.sku.size}")
     private String sku;
 
-    @Size(max = 100, message = "Barcode must not exceed 100 characters")
+    @Size(max = 100, message = "{validation.product.barcode.size}")
     private String barcode;
 
-    @NotBlank(message = "Name is required")
-    @Size(max = 200, message = "Name must not exceed 200 characters")
+    @NotBlank(message = "{validation.product.name.required}")
+    @Size(max = 200, message = "{validation.product.name.size}")
     private String name;
 
-    @Size(max = 1000, message = "Description must not exceed 1000 characters")
+    @Size(max = 1000, message = "{validation.product.description.size}")
     private String description;
 
-    @NotNull(message = "Selling price is required")
-    @DecimalMin(value = "0.01", message = "Selling price must be greater than 0")
-    @Digits(integer = 8, fraction = 2, message = "Selling price must have at most 8 integer and 2 decimal digits")
+    @NotNull(message = "{validation.product.sellingPrice.required}")
+    @DecimalMin(value = "0.01", message = "{validation.product.sellingPrice.min}")
+    @Digits(integer = 8, fraction = 2, message = "{validation.product.sellingPrice.digits}")
     private BigDecimal sellingPrice;
 
-    @NotNull(message = "Cost price is required")
-    @DecimalMin(value = "0.01", message = "Cost price must be greater than 0")
-    @Digits(integer = 8, fraction = 2, message = "Cost price must have at most 8 integer and 2 decimal digits")
+    @NotNull(message = "{validation.product.costPrice.required}")
+    @DecimalMin(value = "0.01", message = "{validation.product.costPrice.min}")
+    @Digits(integer = 8, fraction = 2, message = "{validation.product.costPrice.digits}")
     private BigDecimal costPrice;
 
-    @NotNull(message = "Stock quantity is required")
-    @DecimalMin(value = "0", message = "Stock quantity cannot be negative")
-    @Digits(integer = 9, fraction = 3, message = "Stock quantity must have at most 3 decimal places")
+    @NotNull(message = "{validation.product.stockQuantity.required}")
+    @DecimalMin(value = "0", message = "{validation.product.stockQuantity.min}")
+    @Digits(integer = 9, fraction = 3, message = "{validation.product.stockQuantity.digits}")
     private BigDecimal stockQuantity;
 
-    @NotNull(message = "Minimum stock level is required")
-    @DecimalMin(value = "0", message = "Minimum stock level cannot be negative")
-    @Digits(integer = 9, fraction = 3, message = "Minimum stock level must have at most 3 decimal places")
+    @NotNull(message = "{validation.product.minimumStockLevel.required}")
+    @DecimalMin(value = "0", message = "{validation.product.minimumStockLevel.min}")
+    @Digits(integer = 9, fraction = 3, message = "{validation.product.minimumStockLevel.digits}")
     private BigDecimal minimumStockLevel;
 
-    @NotNull(message = "Unit of measure is required")
+    @NotNull(message = "{validation.product.unitOfMeasure.required}")
     private UnitOfMeasure unitOfMeasure;
 
-    @NotNull(message = "Category is required")
-    @Positive(message = "Category is required")
+    @NotNull(message = "{validation.product.categoryId.required}")
+    @Positive(message = "{validation.product.categoryId.required}")
     private Long categoryId;
 }

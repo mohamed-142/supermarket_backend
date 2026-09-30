@@ -1,5 +1,6 @@
 package com.supermarket.employee.service.impl;
 
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -31,8 +32,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional
     public EmployeeResponse create(CreateEmployeeRequest request) {
         if (employeeRepository.existsByUsername(request.getUsername())) {
-            throw new DuplicateResourceException(
-                    "Employee with username '" + request.getUsername() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.EMPLOYEE_USERNAME_TAKEN, request.getUsername());
         }
         Employee employee = employeeMapper.toEntity(request);
         employee.setPasswordHash(passwordEncoder.encode(request.getPassword()));
@@ -47,7 +47,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     public EmployeeResponse findById(Long id) {
         return employeeRepository.findById(id)
                 .map(employeeMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, id));
     }
 
     @Override
@@ -55,8 +55,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     public EmployeeResponse findByUsername(String username) {
         return employeeRepository.findByUsername(username)
                 .map(employeeMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Employee not found with username: " + username));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.EMPLOYEE_USERNAME_NOT_FOUND, username));
     }
 
     @Override
@@ -69,7 +68,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional
     public EmployeeResponse update(Long id, UpdateEmployeeRequest request) {
         Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, id));
 
         employeeMapper.updateEntity(request, employee);
         log.info("Employee updated with id={}", id);
@@ -80,7 +79,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional
     public void changePassword(Long id, ChangePasswordRequest request) {
         Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, id));
 
         employee.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         employeeRepository.save(employee);
@@ -91,7 +90,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional
     public void delete(Long id) {
         if (!employeeRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Employee not found with id: " + id);
+            throw new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, id);
         }
         employeeRepository.deleteById(id);
         log.info("Employee deleted with id={}", id);

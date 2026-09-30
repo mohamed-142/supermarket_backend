@@ -7,6 +7,7 @@ import com.supermarket.category.dto.request.CreateCategoryRequest;
 import com.supermarket.category.dto.request.UpdateCategoryRequest;
 import com.supermarket.category.dto.response.CategoryResponse;
 import com.supermarket.category.service.CategoryService;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -122,7 +123,7 @@ class CategoryControllerTest {
         CreateCategoryRequest request = new CreateCategoryRequest();
         request.setName("Electronics");
 
-        when(categoryService.create(any())).thenThrow(new DuplicateResourceException("Category with name 'Electronics' already exists"));
+        when(categoryService.create(any())).thenThrow(new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, "Electronics"));
 
         mockMvc.perform(post("/api/categories")
                         .with(csrf())
@@ -148,7 +149,7 @@ class CategoryControllerTest {
     @Test
     @WithMockUser
     void getCategoryById_notFound_returns404() throws Exception {
-        when(categoryService.findById(99L)).thenThrow(new ResourceNotFoundException("Category not found with id: 99"));
+        when(categoryService.findById(99L)).thenThrow(new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/categories/99"))
                 .andExpect(status().isNotFound())
@@ -202,7 +203,7 @@ class CategoryControllerTest {
         request.setName("Updated");
 
         when(categoryService.update(eq(99L), any()))
-                .thenThrow(new ResourceNotFoundException("Category not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, 99L));
 
         mockMvc.perform(put("/api/categories/99")
                         .with(csrf())
@@ -224,7 +225,7 @@ class CategoryControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void deleteCategory_notFound_returns404() throws Exception {
-        doThrow(new ResourceNotFoundException("Category not found with id: 99"))
+        doThrow(new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, 99L))
                 .when(categoryService).delete(99L);
 
         mockMvc.perform(delete("/api/categories/99")

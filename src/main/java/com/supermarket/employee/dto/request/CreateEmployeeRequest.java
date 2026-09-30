@@ -13,18 +13,18 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CreateEmployeeRequest {
 
-    @NotBlank(message = "Username is required")
-    @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
+    @NotBlank(message = "{validation.employee.username.required}")
+    @Size(min = 3, max = 50, message = "{validation.employee.username.size}")
     private String username;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must be at least 8 characters")
+    @NotBlank(message = "{validation.employee.password.required}")
+    @Size(min = 8, message = "{validation.employee.password.size}")
     private String password;
 
-    @NotBlank(message = "Full name is required")
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @NotBlank(message = "{validation.employee.fullName.required}")
+    @Size(max = 100, message = "{validation.employee.fullName.size}")
     private String fullName;
 
-    @NotNull(message = "Role is required")
+    @NotNull(message = "{validation.employee.role.required}")
     private Role role;
 }

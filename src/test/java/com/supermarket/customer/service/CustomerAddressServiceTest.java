@@ -91,7 +91,7 @@ class CustomerAddressServiceTest {
 
         assertThatThrownBy(() -> addressService.create(99L, createRequest(false)))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Customer not found");
+                .hasMessageContaining("Customer #");
         verify(addressRepository, never()).save(any());
     }
 
@@ -113,7 +113,7 @@ class CustomerAddressServiceTest {
 
         assertThatThrownBy(() -> addressService.findById(2L, 5L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Address not found");
+                .hasMessageContaining("Address #");
     }
 
     @Test
@@ -122,7 +122,7 @@ class CustomerAddressServiceTest {
 
         assertThatThrownBy(() -> addressService.findById(99L, 5L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Customer not found");
+                .hasMessageContaining("Customer #");
     }
 
     // --- findAllByCustomer ---

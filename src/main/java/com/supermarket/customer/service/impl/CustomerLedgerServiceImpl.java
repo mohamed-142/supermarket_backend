@@ -2,6 +2,7 @@ package com.supermarket.customer.service.impl;
 
 import com.supermarket.cashier.entity.CashierSession;
 import com.supermarket.cashier.repository.CashierSessionRepository;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -39,19 +40,20 @@ public class CustomerLedgerServiceImpl implements CustomerLedgerService {
     @Transactional
     public CustomerLedgerResponse recordManualTransaction(Long customerId, CreateLedgerEntryRequest request, Long employeeId) {
         if (request.getTransactionType() == LedgerTransactionType.SALE) {
-            throw new BusinessValidationException("SALE entries are system-generated and cannot be recorded manually");
+            throw new BusinessValidationException(ErrorMessage.LEDGER_SALE_ENTRY_MANUAL);
         }
 
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, customerId));
 
         Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, employeeId));
 
         CashierSession session = null;
         if (request.getSessionId() != null) {
             session = sessionRepository.findById(request.getSessionId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Session not found with id: " + request.getSessionId()));
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            ErrorMessage.SESSION_NOT_FOUND, request.getSessionId()));
         }
 
         BigDecimal newBalance = customer.getAccountBalance().add(request.getAmount());
@@ -83,15 +85,14 @@ public class CustomerLedgerServiceImpl implements CustomerLedgerService {
     public CustomerLedgerResponse findById(Long customerId, Long ledgerId) {
         return ledgerRepository.findByIdAndCustomerId(ledgerId, customerId)
                 .map(ledgerMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Ledger entry not found with id: " + ledgerId + " for customer: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.LEDGER_ENTRY_NOT_FOUND, ledgerId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public PagedResponse<CustomerLedgerResponse> findByCustomerId(Long customerId, Pageable pageable) {
         if (!customerRepository.existsById(customerId)) {
-            throw new ResourceNotFoundException("Customer not found with id: " + customerId);
+            throw new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, customerId);
         }
         return PagedResponse.of(
                 ledgerRepository.findByCustomerIdOrderByCreatedAtDesc(customerId, pageable)

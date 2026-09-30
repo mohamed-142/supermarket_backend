@@ -1,5 +1,6 @@
 package com.supermarket.product.scale;
 
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +29,7 @@ public class ScaleBarcodeParser {
             return Optional.empty();
         }
         if (!hasValidCheckDigit(code)) {
-            throw new BusinessValidationException("Scale label " + code + " has an invalid check digit; scan it again");
+            throw new BusinessValidationException(ErrorMessage.SCALE_LABEL_CHECK_DIGIT);
         }
         int itemStart = layout.prefix().length();
         int valueStart = itemStart + layout.itemCodeLength();

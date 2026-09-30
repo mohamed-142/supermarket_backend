@@ -11,16 +11,16 @@ import lombok.Setter;
 @NoArgsConstructor
 public class UpdateCustomerAddressRequest {
 
-    @NotBlank(message = "Label is required")
-    @Size(max = 50, message = "Label must not exceed 50 characters")
+    @NotBlank(message = "{validation.address.label.required}")
+    @Size(max = 50, message = "{validation.address.label.size}")
     private String label;
 
-    @NotBlank(message = "Address line is required")
-    @Size(max = 255, message = "Address line must not exceed 255 characters")
+    @NotBlank(message = "{validation.address.addressLine.required}")
+    @Size(max = 255, message = "{validation.address.addressLine.size}")
     private String addressLine;
 
-    @NotBlank(message = "City is required")
-    @Size(max = 100, message = "City must not exceed 100 characters")
+    @NotBlank(message = "{validation.address.city.required}")
+    @Size(max = 100, message = "{validation.address.city.size}")
     private String city;
 
     private String notes;

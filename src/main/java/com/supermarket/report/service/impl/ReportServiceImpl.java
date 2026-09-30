@@ -3,6 +3,7 @@ package com.supermarket.report.service.impl;
 import com.supermarket.cashier.entity.CashierSession;
 import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.repository.CashierSessionRepository;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.repository.EmployeeRepository;
@@ -76,7 +77,7 @@ public class ReportServiceImpl implements ReportService {
     public CashierSalesReportResponse getCashierSalesReport(Long employeeId, LocalDate from, LocalDate to) {
         log.info("Generating cashier sales report: employeeId={}, from={}, to={}", employeeId, from, to);
         Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, employeeId));
 
         List<Sale> sales = saleRepository.findByEmployeeIdAndCreatedAtBetween(
                 employeeId, startOf(from), endOf(to));
@@ -172,7 +173,7 @@ public class ReportServiceImpl implements ReportService {
     public SessionSummaryReportResponse getSessionSummary(Long sessionId) {
         log.info("Generating session summary: sessionId={}", sessionId);
         CashierSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.SESSION_NOT_FOUND, sessionId));
         return buildSessionSummary(session);
     }
 

@@ -1,6 +1,7 @@
 package com.supermarket.customer.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
@@ -83,7 +84,7 @@ class CustomerAddressControllerTest {
     @Test
     @WithMockUser(roles = "CASHIER")
     void create_customerNotFound_returns404() throws Exception {
-        when(addressService.create(eq(99L), any())).thenThrow(new ResourceNotFoundException("Customer not found"));
+        when(addressService.create(eq(99L), any())).thenThrow(new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, 99L));
 
         mockMvc.perform(post("/api/customers/99/addresses").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -104,7 +105,7 @@ class CustomerAddressControllerTest {
     @Test
     @WithMockUser(roles = "CASHIER")
     void findById_notFound_returns404() throws Exception {
-        when(addressService.findById(1L, 99L)).thenThrow(new ResourceNotFoundException("Address not found"));
+        when(addressService.findById(1L, 99L)).thenThrow(new ResourceNotFoundException(ErrorMessage.ADDRESS_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/customers/1/addresses/99"))
                 .andExpect(status().isNotFound());
@@ -164,7 +165,7 @@ class CustomerAddressControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void delete_notFound_returns404() throws Exception {
-        doThrow(new ResourceNotFoundException("Address not found")).when(addressService).delete(1L, 99L);
+        doThrow(new ResourceNotFoundException(ErrorMessage.ADDRESS_NOT_FOUND, 99L)).when(addressService).delete(1L, 99L);
 
         mockMvc.perform(delete("/api/customers/1/addresses/99").with(csrf()))
                 .andExpect(status().isNotFound());

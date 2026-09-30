@@ -11,7 +11,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class ChangePasswordRequest {
 
-    @NotBlank(message = "New password is required")
-    @Size(min = 8, message = "Password must be at least 8 characters")
+    @NotBlank(message = "{validation.employee.newPassword.required}")
+    @Size(min = 8, message = "{validation.employee.newPassword.size}")
     private String newPassword;
 }

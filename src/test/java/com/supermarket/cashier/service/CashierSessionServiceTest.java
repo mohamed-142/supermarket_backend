@@ -109,7 +109,7 @@ class CashierSessionServiceTest {
 
         assertThatThrownBy(() -> sessionService.openSession("cashier1", request))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("already has an open session");
+                .hasMessageContaining("already have an open session");
     }
 
     @Test
@@ -130,7 +130,7 @@ class CashierSessionServiceTest {
 
         assertThatThrownBy(() -> sessionService.openSession("cashier1", request))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("already has an open session");
+                .hasMessageContaining("already have an open session");
 
         verify(sessionRepository, never()).save(any());
     }
@@ -286,7 +286,7 @@ class CashierSessionServiceTest {
 
         assertThatThrownBy(() -> sessionService.findActiveSession("cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("No open session");
+                .hasMessageContaining("no open session");
     }
 
     // --- findAll ---

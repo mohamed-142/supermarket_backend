@@ -134,7 +134,7 @@ class SaleServiceTest {
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("No open session");
+                .hasMessageContaining("no open session");
 
         verify(saleRepository, never()).save(any());
     }
@@ -148,7 +148,7 @@ class SaleServiceTest {
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Product not found");
+                .hasMessageContaining("Product #");
     }
 
     @Test
@@ -227,7 +227,7 @@ class SaleServiceTest {
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("Available: 10, requested: 11");
+                .hasMessageContaining("10 available, 11 requested");
 
         assertThat(product.getStockQuantity()).isEqualByComparingTo("10");
         verify(saleRepository, never()).save(any());
@@ -269,7 +269,7 @@ class SaleServiceTest {
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("cannot exceed the subtotal");
+                .hasMessageContaining("cannot be more than the subtotal");
 
         assertThat(product.getStockQuantity()).isEqualByComparingTo("10");
         verify(saleRepository, never()).save(any());

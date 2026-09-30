@@ -270,7 +270,7 @@ class ProductServiceTest {
 
         assertThatThrownBy(() -> productService.findByBarcode("000"))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("barcode: 000");
+                .hasMessageContaining("barcode 000");
     }
 
     // --- findLowStock ---
@@ -314,7 +314,7 @@ class ProductServiceTest {
 
         assertThatThrownBy(() -> productService.update(1L, updateRequest))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Category not found");
+                .hasMessageContaining("Category #");
     }
 
     @Test

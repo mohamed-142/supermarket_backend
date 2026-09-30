@@ -18,14 +18,14 @@ import java.util.List;
 @NoArgsConstructor
 public class CreateSaleRequest {
 
-    @NotEmpty(message = "At least one item is required")
+    @NotEmpty(message = "{validation.sale.items.required}")
     @Valid
     private List<SaleItemRequest> items;
 
-    @NotNull(message = "Payment method is required")
+    @NotNull(message = "{validation.sale.paymentMethod.required}")
     private PaymentMethod paymentMethod;
 
-    @DecimalMin(value = "0.00", message = "Discount cannot be negative")
-    @Digits(integer = 8, fraction = 2)
+    @DecimalMin(value = "0.00", message = "{validation.sale.discount.min}")
+    @Digits(integer = 8, fraction = 2, message = "{validation.sale.discount.digits}")
     private BigDecimal discount;
 }

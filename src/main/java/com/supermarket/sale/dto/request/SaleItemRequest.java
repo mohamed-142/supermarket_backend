@@ -14,12 +14,12 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class SaleItemRequest {
 
-    @NotNull(message = "Product ID is required")
+    @NotNull(message = "{validation.sale.productId.required}")
     private Long productId;
 
-    @NotNull(message = "Quantity is required")
-    @DecimalMin(value = "0.001", message = "Quantity must be greater than 0")
-    @Digits(integer = 9, fraction = 3, message = "Quantity must have at most 3 decimal places")
+    @NotNull(message = "{validation.sale.quantity.required}")
+    @DecimalMin(value = "0.001", message = "{validation.sale.quantity.min}")
+    @Digits(integer = 9, fraction = 3, message = "{validation.sale.quantity.digits}")
     private BigDecimal quantity;
 
     /** Set by the till when the weight was typed by hand instead of scanned; optional, defaults to false. */

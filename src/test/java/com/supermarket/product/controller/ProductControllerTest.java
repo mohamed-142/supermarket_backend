@@ -3,6 +3,7 @@ package com.supermarket.product.controller;
 import com.supermarket.common.security.MethodSecurityTestConfig;
 import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -141,7 +142,7 @@ class ProductControllerTest {
     @WithMockUser(roles = "ADMIN")
     void createProduct_duplicateSku_returns409() throws Exception {
         when(productService.create(any()))
-                .thenThrow(new DuplicateResourceException("Product with SKU 'SKU-001' already exists"));
+                .thenThrow(new DuplicateResourceException(ErrorMessage.PRODUCT_SKU_TAKEN, "SKU-001"));
 
         mockMvc.perform(post("/api/products")
                         .with(csrf())
@@ -169,7 +170,7 @@ class ProductControllerTest {
     @WithMockUser
     void getProductById_notFound_returns404() throws Exception {
         when(productService.findById(99L))
-                .thenThrow(new ResourceNotFoundException("Product not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/products/99"))
                 .andExpect(status().isNotFound())
@@ -252,7 +253,7 @@ class ProductControllerTest {
         request.setIsActive(true);
 
         when(productService.update(eq(99L), any()))
-                .thenThrow(new ResourceNotFoundException("Product not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 99L));
 
         mockMvc.perform(put("/api/products/99")
                         .with(csrf())
@@ -274,7 +275,7 @@ class ProductControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void deleteProduct_notFound_returns404() throws Exception {
-        doThrow(new ResourceNotFoundException("Product not found with id: 99"))
+        doThrow(new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 99L))
                 .when(productService).delete(99L);
 
         mockMvc.perform(delete("/api/products/99")

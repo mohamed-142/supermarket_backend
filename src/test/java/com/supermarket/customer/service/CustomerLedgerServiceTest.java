@@ -161,7 +161,7 @@ class CustomerLedgerServiceTest {
 
         assertThatThrownBy(() -> ledgerService.recordManualTransaction(1L, request, 10L))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("SALE");
+                .hasMessageContaining("Sale entries");
 
         verify(ledgerRepository, never()).save(any());
         verify(customerRepository, never()).findById(any());

@@ -3,6 +3,7 @@ package com.supermarket.report.controller;
 import com.supermarket.common.security.MethodSecurityTestConfig;
 import org.springframework.context.annotation.Import;
 import com.supermarket.cashier.entity.SessionStatus;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.security.CustomUserDetailsService;
 import com.supermarket.common.security.JwtService;
@@ -132,7 +133,7 @@ class ReportControllerTest {
     @WithMockUser(roles = "ADMIN")
     void getCashierSalesReport_employeeNotFound_returns404() throws Exception {
         when(reportService.getCashierSalesReport(eq(99L), any(), any()))
-                .thenThrow(new ResourceNotFoundException("Employee not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/reports/sales/cashier/99?from=2024-01-01&to=2024-01-31"))
                 .andExpect(status().isNotFound());
@@ -199,7 +200,7 @@ class ReportControllerTest {
     @WithMockUser(roles = "ADMIN")
     void getSessionSummary_notFound_returns404() throws Exception {
         when(reportService.getSessionSummary(99L))
-                .thenThrow(new ResourceNotFoundException("Session not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.SESSION_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/reports/sessions/99"))
                 .andExpect(status().isNotFound());

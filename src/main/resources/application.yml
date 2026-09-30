@@ -18,6 +18,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
+  # Errors are answered in the request's language (Accept-Language: ar | en); no header means English
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  web:
+    locale: en
+    locale-resolver: accept-header
+
   jackson:
     serialization:
       write-dates-as-timestamps: false

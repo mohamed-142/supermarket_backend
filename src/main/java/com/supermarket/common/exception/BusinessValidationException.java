@@ -1,8 +1,8 @@
 package com.supermarket.common.exception;
 
-public class BusinessValidationException extends RuntimeException {
+public class BusinessValidationException extends LocalizedException {
 
-    public BusinessValidationException(String message) {
-        super(message);
+    public BusinessValidationException(ErrorMessage errorMessage, Object... args) {
+        super(errorMessage, args);
     }
 }

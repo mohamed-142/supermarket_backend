@@ -14,8 +14,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class CloseSessionRequest {
 
-    @NotNull(message = "Closing cash is required")
-    @DecimalMin(value = "0.00", message = "Closing cash cannot be negative")
-    @Digits(integer = 8, fraction = 2)
+    @NotNull(message = "{validation.session.closingCash.required}")
+    @DecimalMin(value = "0.00", message = "{validation.session.closingCash.min}")
+    @Digits(integer = 8, fraction = 2, message = "{validation.session.closingCash.digits}")
     private BigDecimal closingCash;
 }

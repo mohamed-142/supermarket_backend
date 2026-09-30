@@ -2,6 +2,7 @@ package com.supermarket.product.service.impl;
 
 import com.supermarket.category.entity.Category;
 import com.supermarket.category.repository.CategoryRepository;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
@@ -47,11 +48,11 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductResponse create(CreateProductRequest request) {
         if (productRepository.existsBySku(request.getSku())) {
-            throw new DuplicateResourceException("Product with SKU '" + request.getSku() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.PRODUCT_SKU_TAKEN, request.getSku());
         }
 
         if (hasBarcode(request.getBarcode()) && productRepository.existsByBarcode(request.getBarcode())) {
-            throw new DuplicateResourceException("Product with barcode '" + request.getBarcode() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.PRODUCT_BARCODE_TAKEN, request.getBarcode());
         }
 
         validateUnitRules(request.getSku(), request.getUnitOfMeasure(),
@@ -73,7 +74,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse findById(Long id) {
         return productRepository.findById(id)
                 .map(productMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, id));
     }
 
     @Override
@@ -81,7 +82,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse findByBarcode(String barcode) {
         return productRepository.findByBarcode(barcode)
                 .map(productMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found with barcode: " + barcode));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.PRODUCT_BARCODE_NOT_FOUND, barcode));
     }
 
     @Override
@@ -93,10 +94,10 @@ public class ProductServiceImpl implements ProductService {
             return productMapper.toScanResponse(byBarcode.get(), null, false);
         }
         ScaleLabel label = scaleBarcodeParser.parse(code)
-                .orElseThrow(() -> new ResourceNotFoundException("No product matches scanned code: " + code));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.SCAN_NO_MATCH, code));
         Product product = productRepository.findBySku(label.itemCode())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "No product with SKU " + label.itemCode() + " for scale label " + code));
+                        ErrorMessage.SCALE_LABEL_UNKNOWN_SKU, label.itemCode()));
         BigDecimal quantity = label.quantityIn(product.getUnitOfMeasure(), product.getSellingPrice());
         return productMapper.toScanResponse(product, quantity, true);
     }
@@ -125,14 +126,14 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductResponse update(Long id, UpdateProductRequest request) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, id));
 
         if (productRepository.existsBySkuAndIdNot(request.getSku(), id)) {
-            throw new DuplicateResourceException("Product with SKU '" + request.getSku() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.PRODUCT_SKU_TAKEN, request.getSku());
         }
 
         if (hasBarcode(request.getBarcode()) && productRepository.existsByBarcodeAndIdNot(request.getBarcode(), id)) {
-            throw new DuplicateResourceException("Product with barcode '" + request.getBarcode() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.PRODUCT_BARCODE_TAKEN, request.getBarcode());
         }
 
         validateUnitRules(request.getSku(), request.getUnitOfMeasure(),
@@ -151,7 +152,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public void delete(Long id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, id));
         product.setIsActive(false);
         productRepository.save(product);
         log.info("Product deactivated with id={}", id);
@@ -183,18 +184,17 @@ public class ProductServiceImpl implements ProductService {
      */
     private void validateUnitRules(String sku, UnitOfMeasure unit, BigDecimal stock, BigDecimal minimumStock) {
         if (unit.isFractional() && !scaleBarcodeProperties.isValidItemCode(sku)) {
-            throw new BusinessValidationException("SKU of a product sold by " + unit + " must be exactly "
-                    + scaleBarcodeProperties.itemCodeLength() + " digits, to match scale labels");
+            throw new BusinessValidationException(
+                    ErrorMessage.PRODUCT_WEIGHED_SKU_FORMAT, scaleBarcodeProperties.itemCodeLength());
         }
         if (!unit.accepts(stock) || !unit.accepts(minimumStock)) {
-            throw new BusinessValidationException(
-                    "Stock quantity and minimum stock level of a product sold by " + unit + " must be whole numbers");
+            throw new BusinessValidationException(ErrorMessage.PRODUCT_STOCK_NOT_WHOLE);
         }
     }
 
     private Category resolveCategory(Long categoryId) {
         return categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + categoryId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, categoryId));
     }
 
     private boolean hasBarcode(String barcode) {

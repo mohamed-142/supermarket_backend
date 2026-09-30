@@ -11,10 +11,10 @@ import lombok.Setter;
 @NoArgsConstructor
 public class UpdateCategoryRequest {
 
-    @NotBlank(message = "Name is required")
-    @Size(max = 100, message = "Name must not exceed 100 characters")
+    @NotBlank(message = "{validation.category.name.required}")
+    @Size(max = 100, message = "{validation.category.name.size}")
     private String name;
 
-    @Size(max = 500, message = "Description must not exceed 500 characters")
+    @Size(max = 500, message = "{validation.category.description.size}")
     private String description;
 }

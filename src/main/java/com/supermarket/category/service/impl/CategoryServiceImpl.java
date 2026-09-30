@@ -7,6 +7,7 @@ import com.supermarket.category.entity.Category;
 import com.supermarket.category.mapper.CategoryMapper;
 import com.supermarket.category.repository.CategoryRepository;
 import com.supermarket.category.service.CategoryService;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
@@ -31,7 +32,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public CategoryResponse create(CreateCategoryRequest request) {
         if (categoryRepository.existsByName(request.getName())) {
-            throw new DuplicateResourceException("Category with name '" + request.getName() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, request.getName());
         }
         Category saved = categoryRepository.save(categoryMapper.toEntity(request));
         log.info("Category created with id={}", saved.getId());
@@ -43,7 +44,7 @@ public class CategoryServiceImpl implements CategoryService {
     public CategoryResponse findById(Long id) {
         return categoryRepository.findById(id)
                 .map(categoryMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, id));
     }
 
     @Override
@@ -56,10 +57,10 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public CategoryResponse update(Long id, UpdateCategoryRequest request) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, id));
 
         if (categoryRepository.existsByNameAndIdNot(request.getName(), id)) {
-            throw new DuplicateResourceException("Category with name '" + request.getName() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, request.getName());
         }
 
         categoryMapper.updateEntity(request, category);
@@ -71,11 +72,10 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public void delete(Long id) {
         if (!categoryRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Category not found with id: " + id);
+            throw new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, id);
         }
         if (!productRepository.findByCategoryId(id).isEmpty()) {
-            throw new BusinessValidationException(
-                    "Cannot delete category with id " + id + " because it still has products assigned to it");
+            throw new BusinessValidationException(ErrorMessage.CATEGORY_IN_USE);
         }
         categoryRepository.deleteById(id);
         log.info("Category deleted with id={}", id);

@@ -1,8 +1,8 @@
 package com.supermarket.common.exception;
 
-public class UnauthorizedOperationException extends RuntimeException {
+public class UnauthorizedOperationException extends LocalizedException {
 
-    public UnauthorizedOperationException(String message) {
-        super(message);
+    public UnauthorizedOperationException(ErrorMessage errorMessage, Object... args) {
+        super(errorMessage, args);
     }
 }

@@ -103,7 +103,7 @@ class SecurityAndPosFlowIntegrationTest extends BaseIntegrationTest {
         ResponseEntity<String> response = get("/api/categories", null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(json(response).get("message").asText()).contains("Bearer token");
+        assertThat(json(response).get("message").asText()).isEqualTo("Please sign in to continue");
     }
 
     @Test

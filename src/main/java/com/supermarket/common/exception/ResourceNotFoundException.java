@@ -1,8 +1,8 @@
 package com.supermarket.common.exception;
 
-public class ResourceNotFoundException extends RuntimeException {
+public class ResourceNotFoundException extends LocalizedException {
 
-    public ResourceNotFoundException(String message) {
-        super(message);
+    public ResourceNotFoundException(ErrorMessage errorMessage, Object... args) {
+        super(errorMessage, args);
     }
 }

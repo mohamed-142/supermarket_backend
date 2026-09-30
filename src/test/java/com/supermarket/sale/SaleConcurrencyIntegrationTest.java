@@ -120,7 +120,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
 
         assertThatThrownBy(() -> saleService.create(request, cashier))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("cannot exceed the subtotal");
+                .hasMessageContaining("cannot be more than the subtotal");
 
         assertThat(saleRepository.count()).isEqualTo(salesBefore);
         assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("10");

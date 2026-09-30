@@ -1,5 +1,6 @@
 package com.supermarket.customer.service.impl;
 
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.customer.dto.request.CreateCustomerAddressRequest;
 import com.supermarket.customer.dto.request.UpdateCustomerAddressRequest;
@@ -30,7 +31,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
     @Transactional
     public CustomerAddressResponse create(Long customerId, CreateCustomerAddressRequest request) {
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, customerId));
 
         if (Boolean.TRUE.equals(request.getIsDefault())) {
             addressRepository.clearDefaultForCustomer(customerId);
@@ -49,8 +50,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
         ensureCustomerExists(customerId);
         return addressRepository.findByIdAndCustomerId(addressId, customerId)
                 .map(addressMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Address not found with id: " + addressId + " for customer: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.ADDRESS_NOT_FOUND, addressId));
     }
 
     @Override
@@ -67,8 +67,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
     public CustomerAddressResponse update(Long customerId, Long addressId, UpdateCustomerAddressRequest request) {
         ensureCustomerExists(customerId);
         CustomerAddress address = addressRepository.findByIdAndCustomerId(addressId, customerId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Address not found with id: " + addressId + " for customer: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.ADDRESS_NOT_FOUND, addressId));
 
         if (Boolean.TRUE.equals(request.getIsDefault())) {
             addressRepository.clearDefaultForCustomer(customerId);
@@ -84,8 +83,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
     public void delete(Long customerId, Long addressId) {
         ensureCustomerExists(customerId);
         if (!addressRepository.existsByIdAndCustomerId(addressId, customerId)) {
-            throw new ResourceNotFoundException(
-                    "Address not found with id: " + addressId + " for customer: " + customerId);
+            throw new ResourceNotFoundException(ErrorMessage.ADDRESS_NOT_FOUND, addressId);
         }
         addressRepository.deleteById(addressId);
         log.info("Address deleted with id={} for customerId={}", addressId, customerId);
@@ -93,7 +91,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
 
     private void ensureCustomerExists(Long customerId) {
         if (!customerRepository.existsById(customerId)) {
-            throw new ResourceNotFoundException("Customer not found with id: " + customerId);
+            throw new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, customerId);
         }
     }
 }

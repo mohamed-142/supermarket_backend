@@ -1,6 +1,7 @@
 package com.supermarket.customer.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -93,7 +94,7 @@ class CustomerControllerTest {
     @WithMockUser(roles = "ADMIN")
     void create_duplicatePhone_returns409() throws Exception {
         when(customerService.create(any()))
-                .thenThrow(new DuplicateResourceException("Customer with phone '01000000000' already exists"));
+                .thenThrow(new DuplicateResourceException(ErrorMessage.CUSTOMER_PHONE_TAKEN, "01000000000"));
 
         mockMvc.perform(post("/api/customers").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -124,7 +125,7 @@ class CustomerControllerTest {
     @Test
     @WithMockUser(roles = "CASHIER")
     void findById_notFound_returns404() throws Exception {
-        when(customerService.findById(99L)).thenThrow(new ResourceNotFoundException("Customer not found with id: 99"));
+        when(customerService.findById(99L)).thenThrow(new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/customers/99"))
                 .andExpect(status().isNotFound());
@@ -185,7 +186,7 @@ class CustomerControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void update_notFound_returns404() throws Exception {
-        when(customerService.update(eq(99L), any())).thenThrow(new ResourceNotFoundException("Customer not found"));
+        when(customerService.update(eq(99L), any())).thenThrow(new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, 99L));
 
         mockMvc.perform(put("/api/customers/99").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -214,7 +215,7 @@ class CustomerControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void delete_notFound_returns404() throws Exception {
-        doThrow(new ResourceNotFoundException("Customer not found")).when(customerService).delete(99L);
+        doThrow(new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, 99L)).when(customerService).delete(99L);
 
         mockMvc.perform(delete("/api/customers/99").with(csrf()))
                 .andExpect(status().isNotFound());

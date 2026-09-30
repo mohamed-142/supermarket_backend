@@ -1,5 +1,6 @@
 package com.supermarket.product.scale;
 
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.product.entity.UnitOfMeasure;
 
@@ -35,17 +36,13 @@ public record ScaleLabel(String itemCode, ScaleValueType valueType, int value) {
         return switch (unit) {
             case KILOGRAM -> grams.movePointLeft(GRAMS_PER_KILOGRAM_EXPONENT);
             case GRAM -> grams;
-            default -> throw new BusinessValidationException(
-                    "Scale label for SKU " + itemCode + " is a weight label, but the product is not sold by weight ("
-                    + unit + ")");
+            default -> throw new BusinessValidationException(ErrorMessage.SCALE_LABEL_NOT_SOLD_BY_WEIGHT, itemCode);
         };
     }
 
     private BigDecimal priceToQuantity(UnitOfMeasure unit, BigDecimal unitPrice) {
         if (!unit.isFractional()) {
-            throw new BusinessValidationException(
-                    "Scale label for SKU " + itemCode + " is a price label, but the product is not sold by weight or"
-                    + " volume (" + unit + ")");
+            throw new BusinessValidationException(ErrorMessage.SCALE_LABEL_NOT_SOLD_BY_WEIGHT_OR_VOLUME, itemCode);
         }
         BigDecimal price = BigDecimal.valueOf(value).movePointLeft(PIASTRES_PER_UNIT_EXPONENT);
         return price.divide(unitPrice, QUANTITY_SCALE, RoundingMode.HALF_UP);

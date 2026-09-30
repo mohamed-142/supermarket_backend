@@ -12,19 +12,19 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class CreateCustomerRequest {
 
-    @NotBlank(message = "Full name is required")
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @NotBlank(message = "{validation.customer.fullName.required}")
+    @Size(max = 100, message = "{validation.customer.fullName.size}")
     private String fullName;
 
-    @NotBlank(message = "Phone is required")
-    @Size(max = 20, message = "Phone must not exceed 20 characters")
+    @NotBlank(message = "{validation.customer.phone.required}")
+    @Size(max = 20, message = "{validation.customer.phone.size}")
     private String phone;
 
-    @Size(max = 150, message = "Email must not exceed 150 characters")
-    @Email(message = "Email must be a valid email address")
+    @Size(max = 150, message = "{validation.customer.email.size}")
+    @Email(message = "{validation.customer.email.email}")
     private String email;
 
-    @DecimalMin(value = "0.00", message = "Credit limit must be zero or positive")
+    @DecimalMin(value = "0.00", message = "{validation.customer.creditLimit.min}")
     private BigDecimal creditLimit = BigDecimal.ZERO;
 
     private Boolean isCreditEnabled = Boolean.FALSE;

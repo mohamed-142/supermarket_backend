@@ -1,5 +1,6 @@
 package com.supermarket.customer.service.impl;
 
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -35,7 +36,7 @@ public class CustomerServiceImpl implements CustomerService {
     @Transactional
     public CustomerResponse create(CreateCustomerRequest request) {
         if (customerRepository.existsByPhone(request.getPhone())) {
-            throw new DuplicateResourceException("Customer with phone '" + request.getPhone() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.CUSTOMER_PHONE_TAKEN, request.getPhone());
         }
 
         Customer customer = customerMapper.toEntity(request);
@@ -50,7 +51,7 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerResponse findById(Long id) {
         return customerRepository.findById(id)
                 .map(customerMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, id));
     }
 
     @Override
@@ -65,10 +66,10 @@ public class CustomerServiceImpl implements CustomerService {
     @Transactional
     public CustomerResponse update(Long id, UpdateCustomerRequest request) {
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, id));
 
         if (customerRepository.existsByPhoneAndIdNot(request.getPhone(), id)) {
-            throw new DuplicateResourceException("Customer with phone '" + request.getPhone() + "' already exists");
+            throw new DuplicateResourceException(ErrorMessage.CUSTOMER_PHONE_TAKEN, request.getPhone());
         }
 
         customerMapper.updateEntity(request, customer);
@@ -80,7 +81,7 @@ public class CustomerServiceImpl implements CustomerService {
     @Transactional
     public void delete(Long id) {
         if (!customerRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Customer not found with id: " + id);
+            throw new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, id);
         }
         customerRepository.deleteById(id);
         log.info("Customer deleted with id={}", id);

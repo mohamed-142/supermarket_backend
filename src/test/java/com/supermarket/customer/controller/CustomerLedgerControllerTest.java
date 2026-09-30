@@ -3,6 +3,7 @@ package com.supermarket.customer.controller;
 import com.supermarket.common.security.MethodSecurityTestConfig;
 import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -147,7 +148,7 @@ class CustomerLedgerControllerTest {
         request.setAmount(new BigDecimal("-100.00"));
 
         when(ledgerService.recordManualTransaction(eq(10L), any(), any()))
-                .thenThrow(new BusinessValidationException("SALE entries are system-generated and cannot be recorded manually"));
+                .thenThrow(new BusinessValidationException(ErrorMessage.LEDGER_SALE_ENTRY_MANUAL));
 
         mockMvc.perform(post("/api/customers/10/ledger")
                         .with(csrf())
@@ -155,7 +156,7 @@ class CustomerLedgerControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("SALE entries are system-generated and cannot be recorded manually"));
+                .andExpect(jsonPath("$.message").value("Sale entries are recorded automatically and cannot be added by hand"));
     }
 
     @Test
@@ -166,7 +167,7 @@ class CustomerLedgerControllerTest {
         request.setAmount(new BigDecimal("50.00"));
 
         when(ledgerService.recordManualTransaction(eq(99L), any(), any()))
-                .thenThrow(new ResourceNotFoundException("Customer not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, 99L));
 
         mockMvc.perform(post("/api/customers/99/ledger")
                         .with(csrf())
@@ -199,7 +200,7 @@ class CustomerLedgerControllerTest {
     @WithMockUser
     void findByCustomer_customerNotFound_returns404() throws Exception {
         when(ledgerService.findByCustomerId(eq(99L), any(Pageable.class)))
-                .thenThrow(new ResourceNotFoundException("Customer not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.CUSTOMER_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/customers/99/ledger"))
                 .andExpect(status().isNotFound())
@@ -224,7 +225,7 @@ class CustomerLedgerControllerTest {
     @WithMockUser
     void findById_notFound_returns404() throws Exception {
         when(ledgerService.findById(eq(10L), eq(999L)))
-                .thenThrow(new ResourceNotFoundException("Ledger entry not found with id: 999 for customer: 10"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.LEDGER_ENTRY_NOT_FOUND, 999L));
 
         mockMvc.perform(get("/api/customers/10/ledger/999"))
                 .andExpect(status().isNotFound())

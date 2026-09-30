@@ -3,6 +3,7 @@ package com.supermarket.employee.controller;
 import com.supermarket.common.security.MethodSecurityTestConfig;
 import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -117,7 +118,7 @@ class EmployeeControllerTest {
     @WithMockUser(roles = "ADMIN")
     void getEmployeeById_notFound_returns404() throws Exception {
         when(employeeService.findById(99L))
-                .thenThrow(new ResourceNotFoundException("Employee not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/employees/99"))
                 .andExpect(status().isNotFound())
@@ -189,7 +190,7 @@ class EmployeeControllerTest {
         request.setRole(Role.CASHIER);
 
         when(employeeService.create(any()))
-                .thenThrow(new DuplicateResourceException("Employee with username 'johndoe' already exists"));
+                .thenThrow(new DuplicateResourceException(ErrorMessage.EMPLOYEE_USERNAME_TAKEN, "johndoe"));
 
         mockMvc.perform(post("/api/employees")
                         .with(csrf())
@@ -230,7 +231,7 @@ class EmployeeControllerTest {
         request.setRole(Role.CASHIER);
 
         when(employeeService.update(eq(99L), any()))
-                .thenThrow(new ResourceNotFoundException("Employee not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, 99L));
 
         mockMvc.perform(put("/api/employees/99")
                         .with(csrf())
@@ -282,7 +283,7 @@ class EmployeeControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void deleteEmployee_notFound_returns404() throws Exception {
-        doThrow(new ResourceNotFoundException("Employee not found with id: 99"))
+        doThrow(new ResourceNotFoundException(ErrorMessage.EMPLOYEE_NOT_FOUND, 99L))
                 .when(employeeService).delete(99L);
 
         mockMvc.perform(delete("/api/employees/99")

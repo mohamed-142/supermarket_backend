@@ -3,6 +3,7 @@ package com.supermarket.sale.service.impl;
 import com.supermarket.cashier.entity.CashierSession;
 import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.repository.CashierSessionRepository;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.employee.entity.Employee;
@@ -56,15 +57,15 @@ public class SaleServiceImpl implements SaleService {
     public SaleResponse create(CreateSaleRequest request, String currentUsername) {
         // Rule #9: cashier must have an open session
         Employee employee = employeeRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + currentUsername));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        ErrorMessage.EMPLOYEE_USERNAME_NOT_FOUND, currentUsername));
 
         // Locked so the session cannot be closed while this sale is being recorded
         CashierSession session = sessionRepository
                 .findByEmployeeIdAndStatusForUpdate(employee.getId(), SessionStatus.OPEN)
                 .orElseThrow(() -> {
                     log.warn("Sale rejected: no open session for employee='{}'", currentUsername);
-                    return new BusinessValidationException(
-                            "No open session found. Open a cashier session before creating a sale.");
+                    return new BusinessValidationException(ErrorMessage.NO_OPEN_SESSION);
                 });
 
         // Rules #7 & #8: validate products and stock
@@ -77,8 +78,7 @@ public class SaleServiceImpl implements SaleService {
         BigDecimal discount = request.getDiscount() != null ? request.getDiscount() : BigDecimal.ZERO;
         if (discount.compareTo(subtotal) > 0) {
             log.warn("Sale rejected: discount={} exceeds subtotal={} for employee='{}'", discount, subtotal, currentUsername);
-            throw new BusinessValidationException(
-                    "Discount (" + discount + ") cannot exceed the subtotal (" + subtotal + ")");
+            throw new BusinessValidationException(ErrorMessage.SALE_DISCOUNT_TOO_HIGH, discount, subtotal);
         }
         BigDecimal tax = BigDecimal.ZERO;
         BigDecimal total = subtotal.subtract(discount).add(tax);
@@ -131,7 +131,7 @@ public class SaleServiceImpl implements SaleService {
     public SaleResponse findById(Long id) {
         return saleRepository.findById(id)
                 .map(saleMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Sale not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.SALE_NOT_FOUND, id));
     }
 
     @Override
@@ -139,8 +139,7 @@ public class SaleServiceImpl implements SaleService {
     public SaleResponse findByReceiptNumber(String receiptNumber) {
         return saleRepository.findByReceiptNumber(receiptNumber)
                 .map(saleMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Sale not found with receipt number: " + receiptNumber));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.SALE_RECEIPT_NOT_FOUND, receiptNumber));
     }
 
     @Override
@@ -185,28 +184,24 @@ public class SaleServiceImpl implements SaleService {
             BigDecimal quantity = entry.getValue();
             Product product = lockedProducts.get(productId);
             if (product == null) {
-                throw new ResourceNotFoundException("Product not found with id: " + productId);
+                throw new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, productId);
             }
 
             if (!Boolean.TRUE.equals(product.getIsActive())) {
                 log.warn("Sale blocked: product id={} sku='{}' is inactive", product.getId(), product.getSku());
-                throw new BusinessValidationException(
-                        "Product '" + product.getName() + "' is not available for sale");
+                throw new BusinessValidationException(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, product.getName());
             }
             if (!product.getUnitOfMeasure().accepts(quantity)) {
                 log.warn("Sale blocked: fractional quantity={} for product id={} sold by {}",
                         quantity, product.getId(), product.getUnitOfMeasure());
-                throw new BusinessValidationException(
-                        "Quantity for '" + product.getName() + "' must be a whole number");
+                throw new BusinessValidationException(ErrorMessage.SALE_QUANTITY_NOT_WHOLE, product.getName());
             }
 
             if (product.getStockQuantity().compareTo(quantity) < 0) {
                 log.warn("Sale blocked: insufficient stock for product id={} sku='{}', available={}, requested={}",
                         product.getId(), product.getSku(), product.getStockQuantity(), quantity);
-                throw new BusinessValidationException(
-                        "Insufficient stock for '" + product.getName() +
-                        "'. Available: " + product.getStockQuantity() +
-                        ", requested: " + quantity);
+                throw new BusinessValidationException(ErrorMessage.SALE_INSUFFICIENT_STOCK,
+                        product.getName(), product.getStockQuantity(), quantity);
             }
 
             return new ResolvedItem(product, quantity, product.getSellingPrice(),

@@ -8,6 +8,7 @@ import com.supermarket.cashier.dto.request.OpenSessionRequest;
 import com.supermarket.cashier.dto.response.CashierSessionResponse;
 import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.service.CashierSessionService;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.exception.UnauthorizedOperationException;
@@ -80,7 +81,7 @@ class CashierSessionControllerTest {
         request.setOpeningCash(new BigDecimal("100.00"));
 
         when(sessionService.openSession(any(), any()))
-                .thenThrow(new BusinessValidationException("Employee already has an open session"));
+                .thenThrow(new BusinessValidationException(ErrorMessage.SESSION_ALREADY_OPEN));
 
         mockMvc.perform(post("/api/sessions/open")
                         .with(csrf())
@@ -129,7 +130,7 @@ class CashierSessionControllerTest {
         request.setClosingCash(new BigDecimal("100.00"));
 
         when(sessionService.closeSession(eq(1L), any(), any()))
-                .thenThrow(new BusinessValidationException("Session is already closed"));
+                .thenThrow(new BusinessValidationException(ErrorMessage.SESSION_ALREADY_CLOSED));
 
         mockMvc.perform(post("/api/sessions/1/close")
                         .with(csrf())
@@ -145,7 +146,7 @@ class CashierSessionControllerTest {
         request.setClosingCash(new BigDecimal("100.00"));
 
         when(sessionService.closeSession(eq(1L), eq("cashier2"), any()))
-                .thenThrow(new UnauthorizedOperationException("You can only close your own cashier session"));
+                .thenThrow(new UnauthorizedOperationException(ErrorMessage.SESSION_NOT_OWNER));
 
         mockMvc.perform(post("/api/sessions/1/close")
                         .with(csrf())
@@ -153,7 +154,7 @@ class CashierSessionControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("You can only close your own cashier session"));
+                .andExpect(jsonPath("$.message").value("You can only close your own session"));
     }
 
     @Test
@@ -175,7 +176,7 @@ class CashierSessionControllerTest {
         request.setClosingCash(new BigDecimal("100.00"));
 
         when(sessionService.closeSession(eq(99L), any(), any()))
-                .thenThrow(new ResourceNotFoundException("Session not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.SESSION_NOT_FOUND, 99L));
 
         mockMvc.perform(post("/api/sessions/99/close")
                         .with(csrf())
@@ -220,7 +221,7 @@ class CashierSessionControllerTest {
     @WithMockUser
     void getSessionById_notFound_returns404() throws Exception {
         when(sessionService.findById(99L))
-                .thenThrow(new ResourceNotFoundException("Session not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.SESSION_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/sessions/99"))
                 .andExpect(status().isNotFound());

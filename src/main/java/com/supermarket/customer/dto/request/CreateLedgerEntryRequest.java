@@ -14,19 +14,19 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class CreateLedgerEntryRequest {
 
-    @NotNull(message = "Transaction type is required")
+    @NotNull(message = "{validation.ledger.transactionType.required}")
     private LedgerTransactionType transactionType;
 
     private Long sessionId;
 
-    @Size(max = 30, message = "Reference type must not exceed 30 characters")
+    @Size(max = 30, message = "{validation.ledger.referenceType.size}")
     private String referenceType;
 
     private Long referenceId;
 
-    @NotNull(message = "Amount is required")
+    @NotNull(message = "{validation.ledger.amount.required}")
     private BigDecimal amount;
 
-    @Size(max = 1000, message = "Notes must not exceed 1000 characters")
+    @Size(max = 1000, message = "{validation.ledger.notes.size}")
     private String notes;
 }

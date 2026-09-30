@@ -13,10 +13,10 @@ import lombok.Setter;
 @NoArgsConstructor
 public class UpdateEmployeeRequest {
 
-    @NotBlank(message = "Full name is required")
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @NotBlank(message = "{validation.employee.fullName.required}")
+    @Size(max = 100, message = "{validation.employee.fullName.size}")
     private String fullName;
 
-    @NotNull(message = "Role is required")
+    @NotNull(message = "{validation.employee.role.required}")
     private Role role;
 }

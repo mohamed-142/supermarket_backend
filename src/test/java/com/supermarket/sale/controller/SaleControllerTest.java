@@ -3,6 +3,7 @@ package com.supermarket.sale.controller;
 import com.supermarket.common.security.MethodSecurityTestConfig;
 import org.springframework.context.annotation.Import;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
@@ -102,7 +103,7 @@ class SaleControllerTest {
     @WithMockUser(username = "cashier1")
     void createSale_noOpenSession_returns400() throws Exception {
         when(saleService.create(any(), any()))
-                .thenThrow(new BusinessValidationException("No open session found"));
+                .thenThrow(new BusinessValidationException(ErrorMessage.NO_OPEN_SESSION));
 
         mockMvc.perform(post("/api/sales")
                         .with(csrf())
@@ -129,14 +130,14 @@ class SaleControllerTest {
     @WithMockUser
     void createSale_insufficientStock_returns400() throws Exception {
         when(saleService.create(any(), any()))
-                .thenThrow(new BusinessValidationException("Insufficient stock for 'Laptop'"));
+                .thenThrow(new BusinessValidationException(ErrorMessage.SALE_INSUFFICIENT_STOCK, "Laptop", 1, 5));
 
         mockMvc.perform(post("/api/sales")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Laptop'"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for Laptop: 1 available, 5 requested"));
     }
 
     // --- GET /api/sales/{id} ---
@@ -155,7 +156,7 @@ class SaleControllerTest {
     @WithMockUser
     void getSaleById_notFound_returns404() throws Exception {
         when(saleService.findById(99L))
-                .thenThrow(new ResourceNotFoundException("Sale not found with id: 99"));
+                .thenThrow(new ResourceNotFoundException(ErrorMessage.SALE_NOT_FOUND, 99L));
 
         mockMvc.perform(get("/api/sales/99"))
                 .andExpect(status().isNotFound());
