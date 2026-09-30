@@ -66,7 +66,7 @@ public class ProductController {
             @RequestParam(required = false) Boolean activeOnly,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size,
-            @RequestParam(defaultValue = "name,asc") String sort) {
+            @RequestParam(defaultValue = "nameAr,asc") String sort) {
         Pageable pageable = buildPageable(page, size, sort);
         return ResponseEntity.ok(ApiResponse.success(
                 productService.findAll(search, categoryId, activeOnly, pageable)));

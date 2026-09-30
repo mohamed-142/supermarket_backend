@@ -48,7 +48,7 @@ public class CategoryController {
     public ResponseEntity<ApiResponse<PagedResponse<CategoryResponse>>> findAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size,
-            @RequestParam(defaultValue = "name,asc") String sort) {
+            @RequestParam(defaultValue = "nameAr,asc") String sort) {
         String[] parts = sort.split(",");
         Sort.Direction direction = parts.length > 1 && parts[1].equalsIgnoreCase("desc")
                 ? Sort.Direction.DESC : Sort.Direction.ASC;

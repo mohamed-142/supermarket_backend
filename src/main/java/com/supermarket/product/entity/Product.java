@@ -2,6 +2,7 @@ package com.supermarket.product.entity;
 
 import com.supermarket.category.entity.Category;
 import com.supermarket.common.entity.BaseEntity;
+import com.supermarket.common.util.LocalizedName;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,8 +23,12 @@ public class Product extends BaseEntity {
     @Column(unique = true, length = 100)
     private String barcode;
 
-    @Column(nullable = false, length = 200)
-    private String name;
+    /** Required for new and edited products; null only on rows from before the Arabic name existed. */
+    @Column(length = 200)
+    private String nameAr;
+
+    @Column(length = 200)
+    private String nameEn;
 
     @Column(columnDefinition = "TEXT")
     private String description;
@@ -50,4 +55,9 @@ public class Product extends BaseEntity {
 
     @Column(nullable = false)
     private Boolean isActive;
+
+    /** Both names, for messages shown in the reader's language. */
+    public LocalizedName localizedName() {
+        return new LocalizedName(nameAr, nameEn);
+    }
 }

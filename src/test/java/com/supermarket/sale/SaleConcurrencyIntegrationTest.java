@@ -150,12 +150,12 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
 
     private Product createProduct(int stock) {
         Category category = new Category();
-        category.setName("cat-" + uniqueSuffix());
+        category.setNameAr("فئة " + uniqueSuffix());
         categoryRepository.save(category);
 
         Product product = new Product();
         product.setSku("SKU-" + uniqueSuffix());
-        product.setName("Product " + uniqueSuffix());
+        product.setNameAr("Product " + uniqueSuffix());
         product.setSellingPrice(new BigDecimal("10.00"));
         product.setCostPrice(new BigDecimal("6.00"));
         product.setStockQuantity(BigDecimal.valueOf(stock));

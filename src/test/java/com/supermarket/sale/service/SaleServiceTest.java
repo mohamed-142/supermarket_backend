@@ -74,7 +74,7 @@ class SaleServiceTest {
         product = new Product();
         product.setUnitOfMeasure(UnitOfMeasure.PIECE);
         ReflectionTestUtils.setField(product, "id", 1L);
-        product.setName("Laptop");
+        product.setNameAr("Laptop");
         product.setSku("SKU-001");
         product.setSellingPrice(new BigDecimal("999.99"));
         product.setStockQuantity(new BigDecimal("10"));
@@ -238,7 +238,7 @@ class SaleServiceTest {
         Product milk = new Product();
         milk.setUnitOfMeasure(UnitOfMeasure.PIECE);
         ReflectionTestUtils.setField(milk, "id", 2L);
-        milk.setName("Milk");
+        milk.setNameAr("Milk");
         milk.setSellingPrice(new BigDecimal("2.50"));
         milk.setStockQuantity(new BigDecimal("50"));
         milk.setMinimumStockLevel(new BigDecimal("5"));

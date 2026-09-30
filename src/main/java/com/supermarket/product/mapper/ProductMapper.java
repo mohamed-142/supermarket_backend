@@ -16,7 +16,8 @@ import java.math.BigDecimal;
 public interface ProductMapper {
 
     @Mapping(target = "categoryId",   source = "category.id")
-    @Mapping(target = "categoryName", source = "category.name")
+    @Mapping(target = "categoryNameAr", source = "category.nameAr")
+    @Mapping(target = "categoryNameEn", source = "category.nameEn")
     ProductResponse toResponse(Product product);
 
     @Mapping(target = "product", source = "product")

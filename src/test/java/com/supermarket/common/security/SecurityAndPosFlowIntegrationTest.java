@@ -160,7 +160,7 @@ class SecurityAndPosFlowIntegrationTest extends BaseIntegrationTest {
     void cashier_cannotUseAdminEndpoints() {
         String cashierToken = login(createEmployee(Role.CASHIER));
 
-        assertThat(post("/api/categories", Map.of("name", "cat-" + suffix()), cashierToken).getStatusCode())
+        assertThat(post("/api/categories", Map.of("nameAr", "فئة " + suffix()), cashierToken).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(get("/api/employees", cashierToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(get("/api/reports/sales?from=2026-01-01&to=2026-01-31", cashierToken).getStatusCode())
@@ -171,7 +171,7 @@ class SecurityAndPosFlowIntegrationTest extends BaseIntegrationTest {
     void admin_canUseAdminEndpoints() {
         String adminToken = login(createEmployee(Role.ADMIN));
 
-        assertThat(post("/api/categories", Map.of("name", "cat-" + suffix()), adminToken).getStatusCode())
+        assertThat(post("/api/categories", Map.of("nameAr", "فئة " + suffix()), adminToken).getStatusCode())
                 .isEqualTo(HttpStatus.CREATED);
         assertThat(get("/api/employees", adminToken).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -250,12 +250,12 @@ class SecurityAndPosFlowIntegrationTest extends BaseIntegrationTest {
 
     private Product createProduct(BigDecimal price, int stock) {
         Category category = new Category();
-        category.setName("cat-" + suffix());
+        category.setNameAr("فئة " + suffix());
         categoryRepository.save(category);
 
         Product product = new Product();
         product.setSku("SKU-" + suffix());
-        product.setName("Product " + suffix());
+        product.setNameAr("Product " + suffix());
         product.setSellingPrice(price);
         product.setCostPrice(BigDecimal.ONE);
         product.setStockQuantity(BigDecimal.valueOf(stock));

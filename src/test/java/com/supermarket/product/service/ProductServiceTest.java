@@ -52,12 +52,12 @@ class ProductServiceTest {
     void setUp() {
         category = new Category();
         ReflectionTestUtils.setField(category, "id", 1L);
-        category.setName("Electronics");
+        category.setNameAr("Electronics");
 
         product = new Product();
         ReflectionTestUtils.setField(product, "id", 1L);
         product.setSku("SKU-001");
-        product.setName("Laptop");
+        product.setNameAr("Laptop");
         product.setSellingPrice(new BigDecimal("999.99"));
         product.setCostPrice(new BigDecimal("750.00"));
         product.setStockQuantity(new BigDecimal("10"));
@@ -69,20 +69,20 @@ class ProductServiceTest {
         productResponse = ProductResponse.builder()
                 .id(1L)
                 .sku("SKU-001")
-                .name("Laptop")
+                .nameAr("Laptop")
                 .sellingPrice(new BigDecimal("999.99"))
                 .costPrice(new BigDecimal("750.00"))
                 .stockQuantity(new BigDecimal("10"))
                 .minimumStockLevel(new BigDecimal("2"))
                 .unitOfMeasure(UnitOfMeasure.PIECE)
                 .categoryId(1L)
-                .categoryName("Electronics")
+                .categoryNameAr("Electronics")
                 .isActive(true)
                 .build();
 
         createRequest = new CreateProductRequest();
         createRequest.setSku("SKU-001");
-        createRequest.setName("Laptop");
+        createRequest.setNameAr("Laptop");
         createRequest.setSellingPrice(new BigDecimal("999.99"));
         createRequest.setCostPrice(new BigDecimal("750.00"));
         createRequest.setStockQuantity(new BigDecimal("10"));
@@ -92,7 +92,7 @@ class ProductServiceTest {
 
         updateRequest = new UpdateProductRequest();
         updateRequest.setSku("SKU-001");
-        updateRequest.setName("Updated Laptop");
+        updateRequest.setNameAr("Updated Laptop");
         updateRequest.setSellingPrice(new BigDecimal("1099.99"));
         updateRequest.setCostPrice(new BigDecimal("800.00"));
         updateRequest.setStockQuantity(new BigDecimal("8"));
@@ -197,7 +197,7 @@ class ProductServiceTest {
     @Test
     void update_success() {
         ProductResponse updated = ProductResponse.builder()
-                .id(1L).sku("SKU-001").name("Updated Laptop").isActive(true).build();
+                .id(1L).sku("SKU-001").nameAr("Updated Laptop").isActive(true).build();
 
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.existsBySkuAndIdNot("SKU-001", 1L)).thenReturn(false);
@@ -207,7 +207,7 @@ class ProductServiceTest {
 
         ProductResponse result = productService.update(1L, updateRequest);
 
-        assertThat(result.getName()).isEqualTo("Updated Laptop");
+        assertThat(result.getNameAr()).isEqualTo("Updated Laptop");
         verify(productMapper).updateEntity(updateRequest, product);
     }
 

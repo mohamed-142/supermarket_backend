@@ -1,5 +1,7 @@
 package com.supermarket.product.dto.request;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.supermarket.common.util.TrimToNullDeserializer;
 import com.supermarket.product.entity.UnitOfMeasure;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
@@ -20,9 +22,14 @@ public class CreateProductRequest {
     @Size(max = 100, message = "{validation.product.barcode.size}")
     private String barcode;
 
-    @NotBlank(message = "{validation.product.name.required}")
-    @Size(max = 200, message = "{validation.product.name.size}")
-    private String name;
+    @JsonDeserialize(using = TrimToNullDeserializer.class)
+    @NotBlank(message = "{validation.product.nameAr.required}")
+    @Size(max = 200, message = "{validation.product.nameAr.size}")
+    private String nameAr;
+
+    @JsonDeserialize(using = TrimToNullDeserializer.class)
+    @Size(max = 200, message = "{validation.product.nameEn.size}")
+    private String nameEn;
 
     @Size(max = 1000, message = "{validation.product.description.size}")
     private String description;

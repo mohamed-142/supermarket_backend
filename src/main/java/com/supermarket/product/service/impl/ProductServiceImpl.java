@@ -7,6 +7,7 @@ import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
+import com.supermarket.common.util.ArabicSearch;
 import com.supermarket.product.dto.request.CreateProductRequest;
 import com.supermarket.product.dto.request.UpdateProductRequest;
 import com.supermarket.product.dto.response.ProductResponse;
@@ -19,6 +20,8 @@ import com.supermarket.product.scale.ScaleBarcodeParser;
 import com.supermarket.product.scale.ScaleBarcodeProperties;
 import com.supermarket.product.scale.ScaleLabel;
 import com.supermarket.product.service.ProductService;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -162,10 +165,12 @@ public class ProductServiceImpl implements ProductService {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (search != null && !search.isBlank()) {
-                String pattern = "%" + search.toLowerCase() + "%";
+                String pattern = "%" + ArabicSearch.fold(search.strip().toLowerCase()) + "%";
                 predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("name")), pattern),
-                        cb.like(cb.lower(root.get("sku")), pattern)
+                        cb.like(foldArabic(cb, root.get("nameAr")), pattern),
+                        cb.like(cb.lower(root.get("nameEn")), pattern),
+                        cb.like(cb.lower(root.get("sku")), pattern),
+                        cb.like(root.get("barcode"), pattern)
                 ));
             }
             if (categoryId != null) {
@@ -176,6 +181,12 @@ public class ProductServiceImpl implements ProductService {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    /** The stored Arabic name spelled the way {@link ArabicSearch#fold} spells the search text. */
+    private static Expression<String> foldArabic(CriteriaBuilder cb, Expression<String> name) {
+        return cb.function("translate", String.class,
+                name, cb.literal(ArabicSearch.VARIANTS), cb.literal(ArabicSearch.FOLDED));
     }
 
     /**

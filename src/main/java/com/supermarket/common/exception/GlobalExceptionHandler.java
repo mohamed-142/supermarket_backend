@@ -4,6 +4,7 @@ import com.supermarket.common.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -107,6 +108,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         log.debug("Invalid value '{}' for parameter '{}'", ex.getValue(), ex.getName());
         return error(HttpStatus.BAD_REQUEST, ErrorMessage.PARAMETER_INVALID, ex.getName());
+    }
+
+    /** A list sorted by a field that does not exist ({@code ?sort=name}): the only request-time source of this. */
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnknownSortField(PropertyReferenceException ex) {
+        log.debug("Unknown sort field '{}'", ex.getPropertyName());
+        return error(HttpStatus.BAD_REQUEST, ErrorMessage.PARAMETER_INVALID, "sort");
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

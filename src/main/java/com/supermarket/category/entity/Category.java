@@ -15,8 +15,12 @@ import lombok.Setter;
 @NoArgsConstructor
 public class Category extends BaseEntity {
 
-    @Column(nullable = false, unique = true, length = 100)
-    private String name;
+    /** Required for new and edited categories; null only on rows from before the Arabic name existed. */
+    @Column(length = 100)
+    private String nameAr;
+
+    @Column(length = 100)
+    private String nameEn;
 
     @Column(columnDefinition = "TEXT")
     private String description;

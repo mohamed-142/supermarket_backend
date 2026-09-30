@@ -31,8 +31,11 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional
     public CategoryResponse create(CreateCategoryRequest request) {
-        if (categoryRepository.existsByName(request.getName())) {
-            throw new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, request.getName());
+        if (categoryRepository.existsByNameAr(request.getNameAr())) {
+            throw nameTaken(request.getNameAr());
+        }
+        if (request.getNameEn() != null && categoryRepository.existsByNameEn(request.getNameEn())) {
+            throw nameTaken(request.getNameEn());
         }
         Category saved = categoryRepository.save(categoryMapper.toEntity(request));
         log.info("Category created with id={}", saved.getId());
@@ -59,8 +62,11 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, id));
 
-        if (categoryRepository.existsByNameAndIdNot(request.getName(), id)) {
-            throw new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, request.getName());
+        if (categoryRepository.existsByNameArAndIdNot(request.getNameAr(), id)) {
+            throw nameTaken(request.getNameAr());
+        }
+        if (request.getNameEn() != null && categoryRepository.existsByNameEnAndIdNot(request.getNameEn(), id)) {
+            throw nameTaken(request.getNameEn());
         }
 
         categoryMapper.updateEntity(request, category);
@@ -79,5 +85,9 @@ public class CategoryServiceImpl implements CategoryService {
         }
         categoryRepository.deleteById(id);
         log.info("Category deleted with id={}", id);
+    }
+
+    private static DuplicateResourceException nameTaken(String name) {
+        return new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, name);
     }
 }

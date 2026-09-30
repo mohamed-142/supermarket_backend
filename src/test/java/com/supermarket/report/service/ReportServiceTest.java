@@ -61,7 +61,7 @@ class ReportServiceTest {
         product = new Product();
         ReflectionTestUtils.setField(product, "id", 1L);
         product.setSku("SKU-001");
-        product.setName("Laptop");
+        product.setNameAr("Laptop");
         product.setSellingPrice(new BigDecimal("999.99"));
         product.setStockQuantity(new BigDecimal("2"));
         product.setMinimumStockLevel(new BigDecimal("5"));

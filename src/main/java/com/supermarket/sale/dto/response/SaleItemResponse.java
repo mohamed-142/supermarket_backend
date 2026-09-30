@@ -12,7 +12,8 @@ public class SaleItemResponse {
 
     private final Long id;
     private final Long productId;
-    private final String productName;
+    private final String productNameAr;
+    private final String productNameEn;
     private final String productSku;
     private final BigDecimal quantity;
     private final UnitOfMeasure unitOfMeasure;

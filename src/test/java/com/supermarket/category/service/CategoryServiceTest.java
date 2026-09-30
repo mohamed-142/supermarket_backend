@@ -48,12 +48,12 @@ class CategoryServiceTest {
     void setUp() {
         category = new Category();
         ReflectionTestUtils.setField(category, "id", 1L);
-        category.setName("Electronics");
+        category.setNameAr("Electronics");
         category.setDescription("Electronic products");
 
         categoryResponse = CategoryResponse.builder()
                 .id(1L)
-                .name("Electronics")
+                .nameAr("Electronics")
                 .description("Electronic products")
                 .build();
     }
@@ -61,26 +61,26 @@ class CategoryServiceTest {
     @Test
     void create_success() {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
+        request.setNameAr("Electronics");
         request.setDescription("Electronic products");
 
-        when(categoryRepository.existsByName("Electronics")).thenReturn(false);
+        when(categoryRepository.existsByNameAr("Electronics")).thenReturn(false);
         when(categoryMapper.toEntity(request)).thenReturn(category);
         when(categoryRepository.save(category)).thenReturn(category);
         when(categoryMapper.toResponse(category)).thenReturn(categoryResponse);
 
         CategoryResponse result = categoryService.create(request);
 
-        assertThat(result.getName()).isEqualTo("Electronics");
+        assertThat(result.getNameAr()).isEqualTo("Electronics");
         verify(categoryRepository).save(any(Category.class));
     }
 
     @Test
     void create_duplicateName_throwsDuplicateResourceException() {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
+        request.setNameAr("Electronics");
 
-        when(categoryRepository.existsByName("Electronics")).thenReturn(true);
+        when(categoryRepository.existsByNameAr("Electronics")).thenReturn(true);
 
         assertThatThrownBy(() -> categoryService.create(request))
                 .isInstanceOf(DuplicateResourceException.class)
@@ -97,7 +97,7 @@ class CategoryServiceTest {
         CategoryResponse result = categoryService.findById(1L);
 
         assertThat(result.getId()).isEqualTo(1L);
-        assertThat(result.getName()).isEqualTo("Electronics");
+        assertThat(result.getNameAr()).isEqualTo("Electronics");
     }
 
     @Test
@@ -120,36 +120,36 @@ class CategoryServiceTest {
         PagedResponse<CategoryResponse> result = categoryService.findAll(pageable);
 
         assertThat(result.getItems()).hasSize(1);
-        assertThat(result.getItems().get(0).getName()).isEqualTo("Electronics");
+        assertThat(result.getItems().get(0).getNameAr()).isEqualTo("Electronics");
     }
 
     @Test
     void update_success() {
         UpdateCategoryRequest request = new UpdateCategoryRequest();
-        request.setName("Updated Electronics");
+        request.setNameAr("Updated Electronics");
         request.setDescription("Updated description");
 
         CategoryResponse updatedResponse = CategoryResponse.builder()
                 .id(1L)
-                .name("Updated Electronics")
+                .nameAr("Updated Electronics")
                 .description("Updated description")
                 .build();
 
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
-        when(categoryRepository.existsByNameAndIdNot("Updated Electronics", 1L)).thenReturn(false);
+        when(categoryRepository.existsByNameArAndIdNot("Updated Electronics", 1L)).thenReturn(false);
         when(categoryRepository.save(category)).thenReturn(category);
         when(categoryMapper.toResponse(category)).thenReturn(updatedResponse);
 
         CategoryResponse result = categoryService.update(1L, request);
 
-        assertThat(result.getName()).isEqualTo("Updated Electronics");
+        assertThat(result.getNameAr()).isEqualTo("Updated Electronics");
         verify(categoryMapper).updateEntity(request, category);
     }
 
     @Test
     void update_notFound_throwsResourceNotFoundException() {
         UpdateCategoryRequest request = new UpdateCategoryRequest();
-        request.setName("Updated");
+        request.setNameAr("Updated");
 
         when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
 
@@ -161,10 +161,10 @@ class CategoryServiceTest {
     @Test
     void update_duplicateName_throwsDuplicateResourceException() {
         UpdateCategoryRequest request = new UpdateCategoryRequest();
-        request.setName("Existing Name");
+        request.setNameAr("Existing Name");
 
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
-        when(categoryRepository.existsByNameAndIdNot("Existing Name", 1L)).thenReturn(true);
+        when(categoryRepository.existsByNameArAndIdNot("Existing Name", 1L)).thenReturn(true);
 
         assertThatThrownBy(() -> categoryService.update(1L, request))
                 .isInstanceOf(DuplicateResourceException.class)

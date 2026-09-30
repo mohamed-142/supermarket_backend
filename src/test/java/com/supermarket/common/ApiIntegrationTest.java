@@ -54,7 +54,9 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     // --- catalogue ---
 
     protected long createCategory(String adminToken) {
-        ResponseEntity<String> response = post("/api/categories", Map.of("name", "cat-" + suffix()), adminToken);
+        String suffix = suffix();
+        ResponseEntity<String> response = post("/api/categories",
+                Map.of("nameAr", "فئة " + suffix, "nameEn", "cat-" + suffix), adminToken);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         return data(response).get("id").asLong();
     }
@@ -63,7 +65,8 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     protected Map<String, Object> productBody(long categoryId, String sku, String unit, String price, String stock) {
         Map<String, Object> body = new HashMap<>();
         body.put("sku", sku);
-        body.put("name", "Product " + sku);
+        body.put("nameAr", "منتج " + sku);
+        body.put("nameEn", "Product " + sku);
         body.put("sellingPrice", price);
         body.put("costPrice", "1.00");
         body.put("stockQuantity", stock);

@@ -54,20 +54,20 @@ class ProductControllerTest {
         productResponse = ProductResponse.builder()
                 .id(1L)
                 .sku("SKU-001")
-                .name("Laptop")
+                .nameAr("Laptop")
                 .sellingPrice(new BigDecimal("999.99"))
                 .costPrice(new BigDecimal("750.00"))
                 .stockQuantity(new BigDecimal("10"))
                 .minimumStockLevel(new BigDecimal("2"))
                 .unitOfMeasure(UnitOfMeasure.PIECE)
                 .categoryId(1L)
-                .categoryName("Electronics")
+                .categoryNameAr("Electronics")
                 .isActive(true)
                 .build();
 
         validCreateRequest = new CreateProductRequest();
         validCreateRequest.setSku("SKU-001");
-        validCreateRequest.setName("Laptop");
+        validCreateRequest.setNameAr("Laptop");
         validCreateRequest.setSellingPrice(new BigDecimal("999.99"));
         validCreateRequest.setCostPrice(new BigDecimal("750.00"));
         validCreateRequest.setStockQuantity(new BigDecimal("10"));
@@ -204,7 +204,7 @@ class ProductControllerTest {
                 .build();
         when(productService.findAll(any(), any(), any(), any())).thenReturn(paged);
 
-        mockMvc.perform(get("/api/products?search=laptop&categoryId=1&activeOnly=true&page=0&size=10&sort=name,asc"))
+        mockMvc.perform(get("/api/products?search=laptop&categoryId=1&activeOnly=true&page=0&size=10&sort=nameAr,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.meta.size").value(10));
     }
@@ -216,7 +216,7 @@ class ProductControllerTest {
     void updateProduct_asAdmin_returns200() throws Exception {
         UpdateProductRequest request = new UpdateProductRequest();
         request.setSku("SKU-001");
-        request.setName("Updated Laptop");
+        request.setNameAr("Updated Laptop");
         request.setSellingPrice(new BigDecimal("1099.99"));
         request.setCostPrice(new BigDecimal("800.00"));
         request.setStockQuantity(new BigDecimal("8"));
@@ -226,7 +226,7 @@ class ProductControllerTest {
         request.setIsActive(true);
 
         ProductResponse updated = ProductResponse.builder()
-                .id(1L).sku("SKU-001").name("Updated Laptop").isActive(true).build();
+                .id(1L).sku("SKU-001").nameAr("Updated Laptop").isActive(true).build();
 
         when(productService.update(eq(1L), any())).thenReturn(updated);
 
@@ -235,7 +235,7 @@ class ProductControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.name").value("Updated Laptop"));
+                .andExpect(jsonPath("$.data.nameAr").value("Updated Laptop"));
     }
 
     @Test
@@ -243,7 +243,7 @@ class ProductControllerTest {
     void updateProduct_notFound_returns404() throws Exception {
         UpdateProductRequest request = new UpdateProductRequest();
         request.setSku("SKU-001");
-        request.setName("Updated");
+        request.setNameAr("Updated");
         request.setSellingPrice(new BigDecimal("100.00"));
         request.setCostPrice(new BigDecimal("50.00"));
         request.setStockQuantity(new BigDecimal("5"));

@@ -14,7 +14,8 @@ public class ProductResponse {
     private final Long id;
     private final String sku;
     private final String barcode;
-    private final String name;
+    private final String nameAr;
+    private final String nameEn;
     private final String description;
     private final BigDecimal sellingPrice;
     private final BigDecimal costPrice;
@@ -22,7 +23,8 @@ public class ProductResponse {
     private final BigDecimal minimumStockLevel;
     private final UnitOfMeasure unitOfMeasure;
     private final Long categoryId;
-    private final String categoryName;
+    private final String categoryNameAr;
+    private final String categoryNameEn;
     private final Boolean isActive;
     private final LocalDateTime createdAt;
     private final LocalDateTime updatedAt;

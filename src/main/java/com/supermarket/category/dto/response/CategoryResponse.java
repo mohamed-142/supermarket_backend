@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
 public class CategoryResponse {
 
     private final Long id;
-    private final String name;
+    private final String nameAr;
+    private final String nameEn;
     private final String description;
     private final LocalDateTime createdAt;
     private final LocalDateTime updatedAt;

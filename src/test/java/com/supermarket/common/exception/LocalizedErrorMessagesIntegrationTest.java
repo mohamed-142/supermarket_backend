@@ -43,10 +43,10 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
 
     @Test
     void fieldValidation_withALimit_showsTheLimitInArabic() {
-        ResponseEntity<String> response = post("/api/categories", Map.of("name", "x".repeat(101)), adminToken(), ARABIC);
+        ResponseEntity<String> response = post("/api/categories", Map.of("nameAr", "س".repeat(101)), adminToken(), ARABIC);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(response)).isEqualTo("يجب ألا يزيد الاسم عن 100 حرفًا");
+        assertThat(message(response)).isEqualTo("يجب ألا يزيد الاسم العربي عن 100 حرفًا");
     }
 
     @Test
@@ -59,7 +59,33 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
                 cashierWithOpenSession(), ARABIC);
 
         assertThat(sale.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(sale)).isEqualTo("المخزون غير كافٍ للمنتج Product " + sku + ": المتوفر 2 والمطلوب 3");
+        assertThat(message(sale)).isEqualTo("المخزون غير كافٍ للمنتج منتج " + sku + ": المتوفر 2 والمطلوب 3");
+    }
+
+    @Test
+    void businessRule_inEnglish_namesTheProductInEnglish() {
+        String admin = adminToken();
+        String sku = "PC-" + suffix();
+        long productId = createProduct(admin, productBody(createCategory(admin), sku, "PIECE", "5.00", "2"));
+
+        ResponseEntity<String> sale = post("/api/sales", saleBody(List.of(line(productId, "3"))),
+                cashierWithOpenSession(), ENGLISH);
+
+        assertThat(message(sale)).isEqualTo("Insufficient stock for Product " + sku + ": 2 available, 3 requested");
+    }
+
+    @Test
+    void businessRule_forAProductWithoutAnEnglishName_usesItsArabicName() {
+        String admin = adminToken();
+        String sku = "PC-" + suffix();
+        Map<String, Object> body = productBody(createCategory(admin), sku, "PIECE", "5.00", "2");
+        body.remove("nameEn");
+        long productId = createProduct(admin, body);
+
+        ResponseEntity<String> sale = post("/api/sales", saleBody(List.of(line(productId, "3"))),
+                cashierWithOpenSession(), ENGLISH);
+
+        assertThat(message(sale)).isEqualTo("Insufficient stock for منتج " + sku + ": 2 available, 3 requested");
     }
 
     @Test

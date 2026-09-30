@@ -1,5 +1,6 @@
 package com.supermarket.common.exception;
 
+import com.supermarket.common.util.LocalizedName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -30,6 +31,19 @@ class ErrorMessagesTest {
 
         assertThat(english).isNotBlank().doesNotContain(message.key());
         assertThat(arabic).containsPattern("[\\u0600-\\u06FF]").isNotEqualTo(english);
+    }
+
+    @Test
+    void aBilingualName_showsInTheReadersLanguage_orInTheOtherOneWhenMissing() {
+        LocalizedName both = new LocalizedName("شاي", "Tea");
+        LocalizedName englishOnly = new LocalizedName(null, "Old Tea");
+
+        assertThat(ErrorMessages.format(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, ARABIC, both))
+                .isEqualTo("المنتج شاي غير متاح للبيع");
+        assertThat(ErrorMessages.format(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, Locale.ENGLISH, both))
+                .isEqualTo("Tea is not available for sale");
+        assertThat(ErrorMessages.format(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, ARABIC, englishOnly))
+                .isEqualTo("المنتج Old Tea غير متاح للبيع");
     }
 
     @Test

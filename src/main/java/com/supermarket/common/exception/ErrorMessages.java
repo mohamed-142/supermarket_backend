@@ -1,5 +1,6 @@
 package com.supermarket.common.exception;
 
+import com.supermarket.common.util.LocalizedName;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.HttpHeaders;
@@ -20,7 +21,7 @@ public final class ErrorMessages {
     }
 
     public static String format(ErrorMessage message, Locale locale, Object... args) {
-        return BUNDLE.getMessage(message.key(), printable(args), locale);
+        return BUNDLE.getMessage(message.key(), printable(args, locale), locale);
     }
 
     /**
@@ -31,10 +32,14 @@ public final class ErrorMessages {
         return request.getHeader(HttpHeaders.ACCEPT_LANGUAGE) != null ? request.getLocale() : Locale.ENGLISH;
     }
 
-    /** Numbers print as plain digits (no grouping, no trailing zeros: 2.000 -> 2); everything else as text. */
-    private static Object[] printable(Object[] args) {
+    /**
+     * Numbers print as plain digits (no grouping, no trailing zeros: 2.000 -> 2), names in the reader's language,
+     * everything else as text.
+     */
+    private static Object[] printable(Object[] args, Locale locale) {
         return Arrays.stream(args)
                 .map(arg -> switch (arg) {
+                    case LocalizedName name -> name.in(locale);
                     case BigDecimal decimal -> decimal.stripTrailingZeros().toPlainString();
                     case Number number -> new BigDecimal(number.toString()).stripTrailingZeros().toPlainString();
                     case null -> "";

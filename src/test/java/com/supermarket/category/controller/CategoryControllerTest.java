@@ -51,7 +51,7 @@ class CategoryControllerTest {
     void setUp() {
         categoryResponse = CategoryResponse.builder()
                 .id(1L)
-                .name("Electronics")
+                .nameAr("Electronics")
                 .description("Electronic products")
                 .build();
     }
@@ -62,7 +62,7 @@ class CategoryControllerTest {
     @WithMockUser(roles = "ADMIN")
     void createCategory_asAdmin_returns201() throws Exception {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
+        request.setNameAr("Electronics");
         request.setDescription("Electronic products");
 
         when(categoryService.create(any())).thenReturn(categoryResponse);
@@ -73,7 +73,7 @@ class CategoryControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.name").value("Electronics"))
+                .andExpect(jsonPath("$.data.nameAr").value("Electronics"))
                 .andExpect(jsonPath("$.data.id").value(1));
     }
 
@@ -81,7 +81,7 @@ class CategoryControllerTest {
     @WithMockUser(roles = "CASHIER")
     void createCategory_asCashier_returns403() throws Exception {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
+        request.setNameAr("Electronics");
 
         mockMvc.perform(post("/api/categories")
                         .with(csrf())
@@ -93,7 +93,7 @@ class CategoryControllerTest {
     @Test
     void createCategory_unauthenticated_returns401() throws Exception {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
+        request.setNameAr("Electronics");
 
         mockMvc.perform(post("/api/categories")
                         .with(csrf())
@@ -106,7 +106,7 @@ class CategoryControllerTest {
     @WithMockUser(roles = "ADMIN")
     void createCategory_blankName_returns400() throws Exception {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("");
+        request.setNameAr("");
 
         mockMvc.perform(post("/api/categories")
                         .with(csrf())
@@ -114,14 +114,14 @@ class CategoryControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.data.name").exists());
+                .andExpect(jsonPath("$.data.nameAr").exists());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     void createCategory_duplicateName_returns409() throws Exception {
         CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
+        request.setNameAr("Electronics");
 
         when(categoryService.create(any())).thenThrow(new DuplicateResourceException(ErrorMessage.CATEGORY_NAME_TAKEN, "Electronics"));
 
@@ -143,7 +143,7 @@ class CategoryControllerTest {
         mockMvc.perform(get("/api/categories/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.name").value("Electronics"));
+                .andExpect(jsonPath("$.data.nameAr").value("Electronics"));
     }
 
     @Test
@@ -170,7 +170,7 @@ class CategoryControllerTest {
         mockMvc.perform(get("/api/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.items[0].name").value("Electronics"));
+                .andExpect(jsonPath("$.data.items[0].nameAr").value("Electronics"));
     }
 
     // --- PUT /api/categories/{id} ---
@@ -179,11 +179,11 @@ class CategoryControllerTest {
     @WithMockUser(roles = "ADMIN")
     void updateCategory_asAdmin_returns200() throws Exception {
         UpdateCategoryRequest request = new UpdateCategoryRequest();
-        request.setName("Updated Electronics");
+        request.setNameAr("Updated Electronics");
 
         CategoryResponse updated = CategoryResponse.builder()
                 .id(1L)
-                .name("Updated Electronics")
+                .nameAr("Updated Electronics")
                 .build();
 
         when(categoryService.update(eq(1L), any())).thenReturn(updated);
@@ -193,14 +193,14 @@ class CategoryControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.name").value("Updated Electronics"));
+                .andExpect(jsonPath("$.data.nameAr").value("Updated Electronics"));
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     void updateCategory_notFound_returns404() throws Exception {
         UpdateCategoryRequest request = new UpdateCategoryRequest();
-        request.setName("Updated");
+        request.setNameAr("Updated");
 
         when(categoryService.update(eq(99L), any()))
                 .thenThrow(new ResourceNotFoundException(ErrorMessage.CATEGORY_NOT_FOUND, 99L));

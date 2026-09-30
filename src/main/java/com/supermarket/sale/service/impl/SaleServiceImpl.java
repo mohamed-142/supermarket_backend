@@ -189,19 +189,19 @@ public class SaleServiceImpl implements SaleService {
 
             if (!Boolean.TRUE.equals(product.getIsActive())) {
                 log.warn("Sale blocked: product id={} sku='{}' is inactive", product.getId(), product.getSku());
-                throw new BusinessValidationException(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, product.getName());
+                throw new BusinessValidationException(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, product.localizedName());
             }
             if (!product.getUnitOfMeasure().accepts(quantity)) {
                 log.warn("Sale blocked: fractional quantity={} for product id={} sold by {}",
                         quantity, product.getId(), product.getUnitOfMeasure());
-                throw new BusinessValidationException(ErrorMessage.SALE_QUANTITY_NOT_WHOLE, product.getName());
+                throw new BusinessValidationException(ErrorMessage.SALE_QUANTITY_NOT_WHOLE, product.localizedName());
             }
 
             if (product.getStockQuantity().compareTo(quantity) < 0) {
                 log.warn("Sale blocked: insufficient stock for product id={} sku='{}', available={}, requested={}",
                         product.getId(), product.getSku(), product.getStockQuantity(), quantity);
                 throw new BusinessValidationException(ErrorMessage.SALE_INSUFFICIENT_STOCK,
-                        product.getName(), product.getStockQuantity(), quantity);
+                        product.localizedName(), product.getStockQuantity(), quantity);
             }
 
             return new ResolvedItem(product, quantity, product.getSellingPrice(),

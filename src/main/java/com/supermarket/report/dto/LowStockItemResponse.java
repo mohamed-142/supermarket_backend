@@ -11,7 +11,8 @@ public class LowStockItemResponse {
 
     private final Long productId;
     private final String sku;
-    private final String name;
+    private final String nameAr;
+    private final String nameEn;
     private final BigDecimal currentStock;
     private final BigDecimal minimumStockLevel;
     private final BigDecimal deficit;

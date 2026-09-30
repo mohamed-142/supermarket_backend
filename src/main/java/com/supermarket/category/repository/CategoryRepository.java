@@ -5,7 +5,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CategoryRepository extends JpaRepository<Category, Long> {
 
-    boolean existsByName(String name);
+    boolean existsByNameAr(String nameAr);
 
-    boolean existsByNameAndIdNot(String name, Long id);
+    boolean existsByNameArAndIdNot(String nameAr, Long id);
+
+    boolean existsByNameEn(String nameEn);
+
+    boolean existsByNameEnAndIdNot(String nameEn, Long id);
 }
