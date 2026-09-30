@@ -128,6 +128,15 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
         return String.valueOf(NUMERIC_SKUS.getAndIncrement());
     }
 
+    /** The human-readable {@code message} of an API response. */
+    protected String message(ResponseEntity<String> response) {
+        try {
+            return objectMapper.readTree(response.getBody()).get("message").asText();
+        } catch (Exception ex) {
+            throw new IllegalStateException("Response has no message: " + response.getBody(), ex);
+        }
+    }
+
     protected static String suffix() {
         return UUID.randomUUID().toString().substring(0, 8);
     }

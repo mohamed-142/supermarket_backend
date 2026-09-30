@@ -132,9 +132,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void unexpectedException_returns500() {
-        assertError(handler.handleGeneral(new IllegalStateException("boom")),
-                HttpStatus.INTERNAL_SERVER_ERROR, "IllegalStateException");
+    void unexpectedException_returns500WithoutLeakingInternals() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleGeneral(new IllegalStateException("boom"));
+
+        assertError(response, HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong");
+        assertThat(response.getBody().getMessage()).doesNotContain("IllegalStateException").doesNotContain("boom");
     }
 
     private static void assertError(ResponseEntity<ApiResponse<Void>> response, HttpStatus status, String messagePart) {

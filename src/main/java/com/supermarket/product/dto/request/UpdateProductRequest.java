@@ -50,7 +50,8 @@ public class UpdateProductRequest {
     @NotNull(message = "Unit of measure is required")
     private UnitOfMeasure unitOfMeasure;
 
-    @NotNull(message = "Category ID is required")
+    @NotNull(message = "Category is required")
+    @Positive(message = "Category is required")
     private Long categoryId;
 
     @NotNull(message = "isActive is required")
