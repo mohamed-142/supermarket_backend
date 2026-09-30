@@ -13,6 +13,7 @@ import com.supermarket.product.entity.UnitOfMeasure;
 import com.supermarket.product.mapper.ProductMapper;
 import com.supermarket.product.repository.ProductRepository;
 import com.supermarket.product.service.impl.ProductServiceImpl;
+import com.supermarket.stock.service.StockMovementService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +41,7 @@ class ProductServiceTest {
     @Mock private ProductRepository productRepository;
     @Mock private CategoryRepository categoryRepository;
     @Mock private ProductMapper productMapper;
+    @Mock private StockMovementService stockMovementService;
     @InjectMocks private ProductServiceImpl productService;
 
     private Product product;
@@ -95,7 +97,6 @@ class ProductServiceTest {
         updateRequest.setNameAr("Updated Laptop");
         updateRequest.setSellingPrice(new BigDecimal("1099.99"));
         updateRequest.setCostPrice(new BigDecimal("800.00"));
-        updateRequest.setStockQuantity(new BigDecimal("8"));
         updateRequest.setMinimumStockLevel(new BigDecimal("2"));
         updateRequest.setUnitOfMeasure(UnitOfMeasure.PIECE);
         updateRequest.setCategoryId(1L);
@@ -112,18 +113,19 @@ class ProductServiceTest {
         when(productRepository.save(product)).thenReturn(product);
         when(productMapper.toResponse(product)).thenReturn(productResponse);
 
-        ProductResponse result = productService.create(createRequest);
+        ProductResponse result = productService.create(createRequest, "admin");
 
         assertThat(result.getSku()).isEqualTo("SKU-001");
         assertThat(result.getCategoryId()).isEqualTo(1L);
         verify(productRepository).save(any(Product.class));
+        verify(stockMovementService).receiveInitialStock(product, new BigDecimal("10"), "admin");
     }
 
     @Test
     void create_duplicateSku_throwsDuplicateResourceException() {
         when(productRepository.existsBySku("SKU-001")).thenReturn(true);
 
-        assertThatThrownBy(() -> productService.create(createRequest))
+        assertThatThrownBy(() -> productService.create(createRequest, "admin"))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("SKU-001");
 
@@ -136,7 +138,7 @@ class ProductServiceTest {
         when(productRepository.existsBySku("SKU-001")).thenReturn(false);
         when(productRepository.existsByBarcode("123456789")).thenReturn(true);
 
-        assertThatThrownBy(() -> productService.create(createRequest))
+        assertThatThrownBy(() -> productService.create(createRequest, "admin"))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("123456789");
 
@@ -148,7 +150,7 @@ class ProductServiceTest {
         when(productRepository.existsBySku("SKU-001")).thenReturn(false);
         when(categoryRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.create(createRequest))
+        assertThatThrownBy(() -> productService.create(createRequest, "admin"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Category");
     }
@@ -326,7 +328,7 @@ class ProductServiceTest {
         when(productRepository.save(product)).thenReturn(product);
         when(productMapper.toResponse(product)).thenReturn(productResponse);
 
-        productService.create(createRequest);
+        productService.create(createRequest, "admin");
 
         verify(productRepository, never()).existsByBarcode(any());
     }

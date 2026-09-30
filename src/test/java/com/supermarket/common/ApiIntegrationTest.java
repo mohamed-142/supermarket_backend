@@ -116,6 +116,10 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
         return rest.exchange(url, HttpMethod.PUT, new HttpEntity<>(body, headers(token)), String.class);
     }
 
+    protected ResponseEntity<String> delete(String url, String token) {
+        return rest.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers(token)), String.class);
+    }
+
     protected ResponseEntity<String> get(String url, String token) {
         return get(url, token, null);
     }

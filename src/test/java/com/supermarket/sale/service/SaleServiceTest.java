@@ -20,6 +20,7 @@ import com.supermarket.sale.entity.Sale;
 import com.supermarket.sale.mapper.SaleMapper;
 import com.supermarket.sale.repository.SaleRepository;
 import com.supermarket.sale.service.impl.SaleServiceImpl;
+import com.supermarket.stock.service.StockMovementService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +51,7 @@ class SaleServiceTest {
     @Mock private CashierSessionRepository sessionRepository;
     @Mock private ProductRepository productRepository;
     @Mock private SaleMapper saleMapper;
+    @Mock private StockMovementService stockMovementService;
     @InjectMocks private SaleServiceImpl saleService;
 
     private Employee employee;
@@ -117,12 +119,11 @@ class SaleServiceTest {
             return s;
         });
         when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
-        when(productRepository.save(any())).thenReturn(product);
 
         SaleResponse result = saleService.create(createRequest, "cashier1");
 
         assertThat(result.getTotal()).isEqualTo(new BigDecimal("999.99"));
-        assertThat(product.getStockQuantity()).isEqualByComparingTo("9"); // decremented
+        assertThat(recordedSale(product)).isEqualByComparingTo("1");
         verify(saleRepository).save(any(Sale.class));
     }
 
@@ -192,7 +193,6 @@ class SaleServiceTest {
             return s;
         });
         when(saleMapper.toResponse(any(Sale.class))).thenReturn(saleResponse);
-        when(productRepository.save(any())).thenReturn(product);
 
         saleService.create(createRequest, "cashier1");
         verify(saleRepository).save(any(Sale.class));
@@ -214,7 +214,7 @@ class SaleServiceTest {
         assertThat(saved.getValue().getItems()).hasSize(1);
         assertThat(saved.getValue().getItems().get(0).getQuantity()).isEqualByComparingTo("7");
         assertThat(saved.getValue().getSubtotal()).isEqualByComparingTo("6999.93");
-        assertThat(product.getStockQuantity()).isEqualByComparingTo("3");
+        assertThat(recordedSale(product)).isEqualByComparingTo("7");
     }
 
     @Test
@@ -256,8 +256,8 @@ class SaleServiceTest {
         ArgumentCaptor<Collection<Long>> ids = ArgumentCaptor.forClass(Collection.class);
         verify(productRepository).findAllByIdForUpdate(ids.capture());
         assertThat(ids.getValue()).containsExactlyInAnyOrder(1L, 2L);
-        assertThat(milk.getStockQuantity()).isEqualByComparingTo("47");
-        assertThat(product.getStockQuantity()).isEqualByComparingTo("9");
+        assertThat(recordedSale(milk)).isEqualByComparingTo("3");
+        assertThat(recordedSale(product)).isEqualByComparingTo("1");
     }
 
     @Test
@@ -303,8 +303,7 @@ class SaleServiceTest {
 
         saleService.create(createRequest, "cashier1");
 
-        assertThat(product.getStockQuantity()).isEqualByComparingTo("0");
-        verify(productRepository).save(product);
+        assertThat(recordedSale(product)).isEqualByComparingTo("3");
     }
 
     @Test
@@ -421,5 +420,12 @@ class SaleServiceTest {
         request.setProductId(productId);
         request.setQuantity(BigDecimal.valueOf(quantity));
         return request;
+    }
+
+    /** The quantity the sale asked the stock service to take out for {@code product}. */
+    private BigDecimal recordedSale(Product product) {
+        ArgumentCaptor<BigDecimal> quantity = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(stockMovementService).recordSale(eq(product), quantity.capture(), any(), any());
+        return quantity.getValue();
     }
 }

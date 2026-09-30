@@ -28,11 +28,13 @@ public interface ProductMapper {
     @Mapping(target = "updatedAt",        ignore = true)
     @Mapping(target = "category",         ignore = true)
     @Mapping(target = "isActive",         ignore = true)
+    @Mapping(target = "stockQuantity",    ignore = true)
     Product toEntity(CreateProductRequest request);
 
     @Mapping(target = "id",       ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "category",  ignore = true)
+    @Mapping(target = "stockQuantity", ignore = true)
     void updateEntity(UpdateProductRequest request, @MappingTarget Product product);
 }

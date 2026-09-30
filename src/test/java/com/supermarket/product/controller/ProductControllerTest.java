@@ -81,7 +81,7 @@ class ProductControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void createProduct_asAdmin_returns201() throws Exception {
-        when(productService.create(any())).thenReturn(productResponse);
+        when(productService.create(any(), any())).thenReturn(productResponse);
 
         mockMvc.perform(post("/api/products")
                         .with(csrf())
@@ -141,7 +141,7 @@ class ProductControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void createProduct_duplicateSku_returns409() throws Exception {
-        when(productService.create(any()))
+        when(productService.create(any(), any()))
                 .thenThrow(new DuplicateResourceException(ErrorMessage.PRODUCT_SKU_TAKEN, "SKU-001"));
 
         mockMvc.perform(post("/api/products")
@@ -219,7 +219,6 @@ class ProductControllerTest {
         request.setNameAr("Updated Laptop");
         request.setSellingPrice(new BigDecimal("1099.99"));
         request.setCostPrice(new BigDecimal("800.00"));
-        request.setStockQuantity(new BigDecimal("8"));
         request.setMinimumStockLevel(new BigDecimal("2"));
         request.setUnitOfMeasure(UnitOfMeasure.PIECE);
         request.setCategoryId(1L);
@@ -246,7 +245,6 @@ class ProductControllerTest {
         request.setNameAr("Updated");
         request.setSellingPrice(new BigDecimal("100.00"));
         request.setCostPrice(new BigDecimal("50.00"));
-        request.setStockQuantity(new BigDecimal("5"));
         request.setMinimumStockLevel(new BigDecimal("1"));
         request.setUnitOfMeasure(UnitOfMeasure.PIECE);
         request.setCategoryId(1L);

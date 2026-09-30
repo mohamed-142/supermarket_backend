@@ -11,7 +11,8 @@ import java.util.List;
 
 public interface ProductService {
 
-    ProductResponse create(CreateProductRequest request);
+    /** The starting stock is recorded as received by {@code currentUsername}. */
+    ProductResponse create(CreateProductRequest request, String currentUsername);
 
     ProductResponse findById(Long id);
 

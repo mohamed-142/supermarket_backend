@@ -19,6 +19,7 @@ import com.supermarket.sale.entity.SaleItem;
 import com.supermarket.sale.mapper.SaleMapper;
 import com.supermarket.sale.repository.SaleRepository;
 import com.supermarket.sale.service.SaleService;
+import com.supermarket.stock.service.StockMovementService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -51,6 +52,7 @@ public class SaleServiceImpl implements SaleService {
     private final CashierSessionRepository sessionRepository;
     private final ProductRepository productRepository;
     private final SaleMapper saleMapper;
+    private final StockMovementService stockMovementService;
 
     @Override
     @Transactional
@@ -111,9 +113,8 @@ public class SaleServiceImpl implements SaleService {
         // Rule #1: stock decreases only after successful sale completion
         Sale savedSale = saleRepository.save(sale);
         resolvedItems.forEach(ri -> {
-            BigDecimal newStock = ri.product().getStockQuantity().subtract(ri.quantity());
-            ri.product().setStockQuantity(newStock);
-            productRepository.save(ri.product());
+            stockMovementService.recordSale(ri.product(), ri.quantity(), savedSale.getId(), employee);
+            BigDecimal newStock = ri.product().getStockQuantity();
             if (newStock.compareTo(ri.product().getMinimumStockLevel()) <= 0) {
                 log.warn("Low stock after sale: product id={} sku='{}', stock={}, minimum={}",
                         ri.product().getId(), ri.product().getSku(), newStock, ri.product().getMinimumStockLevel());

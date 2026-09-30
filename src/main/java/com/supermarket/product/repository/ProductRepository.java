@@ -37,6 +37,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
      * Ordered by id so that every transaction acquires locks in the same order (no deadlocks).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    Optional<Product> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id IN :ids ORDER BY p.id")
     List<Product> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
 }

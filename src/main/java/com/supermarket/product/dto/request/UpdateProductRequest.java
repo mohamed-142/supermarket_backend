@@ -44,11 +44,6 @@ public class UpdateProductRequest {
     @Digits(integer = 8, fraction = 2, message = "{validation.product.costPrice.digits}")
     private BigDecimal costPrice;
 
-    @NotNull(message = "{validation.product.stockQuantity.required}")
-    @DecimalMin(value = "0", message = "{validation.product.stockQuantity.min}")
-    @Digits(integer = 9, fraction = 3, message = "{validation.product.stockQuantity.digits}")
-    private BigDecimal stockQuantity;
-
     @NotNull(message = "{validation.product.minimumStockLevel.required}")
     @DecimalMin(value = "0", message = "{validation.product.minimumStockLevel.min}")
     @Digits(integer = 9, fraction = 3, message = "{validation.product.minimumStockLevel.digits}")

@@ -60,6 +60,11 @@ public enum ErrorMessage {
     SALE_QUANTITY_NOT_WHOLE("error.sale.quantityNotWhole"),
     SALE_INSUFFICIENT_STOCK("error.sale.insufficientStock"),
 
+    // --- stock movements ---
+    STOCK_QUANTITY_NOT_WHOLE("error.stock.quantityNotWhole"),
+    STOCK_INSUFFICIENT("error.stock.insufficient"),
+    STOCK_MOVEMENT_NOT_MANUAL("error.stock.movementNotManual"),
+
     // --- request problems caught by the global handler ---
     PARAMETER_INVALID("error.request.parameterInvalid"),
     PARAMETER_MISSING("error.request.parameterMissing"),
