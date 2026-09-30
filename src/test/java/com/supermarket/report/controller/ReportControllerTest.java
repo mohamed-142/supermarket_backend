@@ -62,7 +62,7 @@ class ReportControllerTest {
                 .items(List.of(
                         LowStockItemResponse.builder()
                                 .productId(1L).sku("SKU-001").name("Laptop")
-                                .currentStock(1).minimumStockLevel(5).deficit(4)
+                                .currentStock(new BigDecimal("1")).minimumStockLevel(new BigDecimal("5")).deficit(new BigDecimal("4"))
                                 .build()))
                 .build();
 
@@ -145,7 +145,7 @@ class ReportControllerTest {
     void getProductSalesReport_returns200() throws Exception {
         ProductSalesReportResponse productReport = ProductSalesReportResponse.builder()
                 .productId(1L).sku("SKU-001").name("Laptop")
-                .totalQuantitySold(10).totalRevenue(new BigDecimal("9999.90"))
+                .totalQuantitySold(new BigDecimal("10")).totalRevenue(new BigDecimal("9999.90"))
                 .build();
 
         when(reportService.getProductSalesReport(any(), any())).thenReturn(List.of(productReport));

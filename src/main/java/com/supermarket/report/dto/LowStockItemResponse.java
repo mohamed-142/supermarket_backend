@@ -3,6 +3,8 @@ package com.supermarket.report.dto;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Builder
 public class LowStockItemResponse {
@@ -10,7 +12,7 @@ public class LowStockItemResponse {
     private final Long productId;
     private final String sku;
     private final String name;
-    private final int currentStock;
-    private final int minimumStockLevel;
-    private final int deficit;
+    private final BigDecimal currentStock;
+    private final BigDecimal minimumStockLevel;
+    private final BigDecimal deficit;
 }

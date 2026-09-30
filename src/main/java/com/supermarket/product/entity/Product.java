@@ -34,11 +34,11 @@ public class Product extends BaseEntity {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal costPrice;
 
-    @Column(nullable = false)
-    private Integer stockQuantity;
+    @Column(nullable = false, precision = 12, scale = 3)
+    private BigDecimal stockQuantity;
 
-    @Column(nullable = false)
-    private Integer minimumStockLevel;
+    @Column(nullable = false, precision = 12, scale = 3)
+    private BigDecimal minimumStockLevel;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)

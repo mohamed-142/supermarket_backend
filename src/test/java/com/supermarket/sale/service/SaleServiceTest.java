@@ -10,6 +10,7 @@ import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.entity.Role;
 import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.product.entity.Product;
+import com.supermarket.product.entity.UnitOfMeasure;
 import com.supermarket.product.repository.ProductRepository;
 import com.supermarket.sale.dto.request.CreateSaleRequest;
 import com.supermarket.sale.dto.request.SaleItemRequest;
@@ -71,12 +72,13 @@ class SaleServiceTest {
         openSession.setOpeningCash(new BigDecimal("200.00"));
 
         product = new Product();
+        product.setUnitOfMeasure(UnitOfMeasure.PIECE);
         ReflectionTestUtils.setField(product, "id", 1L);
         product.setName("Laptop");
         product.setSku("SKU-001");
         product.setSellingPrice(new BigDecimal("999.99"));
-        product.setStockQuantity(10);
-        product.setMinimumStockLevel(2);
+        product.setStockQuantity(new BigDecimal("10"));
+        product.setMinimumStockLevel(new BigDecimal("2"));
         product.setIsActive(true);
 
         saleResponse = SaleResponse.builder()
@@ -94,7 +96,7 @@ class SaleServiceTest {
 
         SaleItemRequest itemRequest = new SaleItemRequest();
         itemRequest.setProductId(1L);
-        itemRequest.setQuantity(1);
+        itemRequest.setQuantity(new BigDecimal("1"));
 
         createRequest = new CreateSaleRequest();
         createRequest.setItems(List.of(itemRequest));
@@ -120,7 +122,7 @@ class SaleServiceTest {
         SaleResponse result = saleService.create(createRequest, "cashier1");
 
         assertThat(result.getTotal()).isEqualTo(new BigDecimal("999.99"));
-        assertThat(product.getStockQuantity()).isEqualTo(9); // decremented
+        assertThat(product.getStockQuantity()).isEqualByComparingTo("9"); // decremented
         verify(saleRepository).save(any(Sale.class));
     }
 
@@ -164,7 +166,7 @@ class SaleServiceTest {
 
     @Test
     void create_insufficientStock_throwsBusinessValidationException() {
-        product.setStockQuantity(0);
+        product.setStockQuantity(new BigDecimal("0"));
         when(employeeRepository.findByUsername("cashier1")).thenReturn(Optional.of(employee));
         when(sessionRepository.findByEmployeeIdAndStatusForUpdate(1L, SessionStatus.OPEN))
                 .thenReturn(Optional.of(openSession));
@@ -210,9 +212,9 @@ class SaleServiceTest {
         ArgumentCaptor<Sale> saved = ArgumentCaptor.forClass(Sale.class);
         verify(saleRepository).save(saved.capture());
         assertThat(saved.getValue().getItems()).hasSize(1);
-        assertThat(saved.getValue().getItems().get(0).getQuantity()).isEqualTo(7);
+        assertThat(saved.getValue().getItems().get(0).getQuantity()).isEqualByComparingTo("7");
         assertThat(saved.getValue().getSubtotal()).isEqualByComparingTo("6999.93");
-        assertThat(product.getStockQuantity()).isEqualTo(3);
+        assertThat(product.getStockQuantity()).isEqualByComparingTo("3");
     }
 
     @Test
@@ -227,18 +229,19 @@ class SaleServiceTest {
                 .isInstanceOf(BusinessValidationException.class)
                 .hasMessageContaining("Available: 10, requested: 11");
 
-        assertThat(product.getStockQuantity()).isEqualTo(10);
+        assertThat(product.getStockQuantity()).isEqualByComparingTo("10");
         verify(saleRepository, never()).save(any());
     }
 
     @Test
     void create_locksEachDistinctProductOnce() {
         Product milk = new Product();
+        milk.setUnitOfMeasure(UnitOfMeasure.PIECE);
         ReflectionTestUtils.setField(milk, "id", 2L);
         milk.setName("Milk");
         milk.setSellingPrice(new BigDecimal("2.50"));
-        milk.setStockQuantity(50);
-        milk.setMinimumStockLevel(5);
+        milk.setStockQuantity(new BigDecimal("50"));
+        milk.setMinimumStockLevel(new BigDecimal("5"));
         milk.setIsActive(true);
         createRequest.setItems(List.of(item(2L, 1), item(1L, 1), item(2L, 2)));
 
@@ -253,8 +256,8 @@ class SaleServiceTest {
         ArgumentCaptor<Collection<Long>> ids = ArgumentCaptor.forClass(Collection.class);
         verify(productRepository).findAllByIdForUpdate(ids.capture());
         assertThat(ids.getValue()).containsExactlyInAnyOrder(1L, 2L);
-        assertThat(milk.getStockQuantity()).isEqualTo(47);
-        assertThat(product.getStockQuantity()).isEqualTo(9);
+        assertThat(milk.getStockQuantity()).isEqualByComparingTo("47");
+        assertThat(product.getStockQuantity()).isEqualByComparingTo("9");
     }
 
     @Test
@@ -268,7 +271,7 @@ class SaleServiceTest {
                 .isInstanceOf(BusinessValidationException.class)
                 .hasMessageContaining("cannot exceed the subtotal");
 
-        assertThat(product.getStockQuantity()).isEqualTo(10);
+        assertThat(product.getStockQuantity()).isEqualByComparingTo("10");
         verify(saleRepository, never()).save(any());
     }
 
@@ -290,7 +293,7 @@ class SaleServiceTest {
 
     @Test
     void create_stockReachesMinimumLevel_stillSucceeds() {
-        product.setStockQuantity(3);
+        product.setStockQuantity(new BigDecimal("3"));
         createRequest.setItems(List.of(item(1L, 3)));
 
         stubOpenSession();
@@ -300,7 +303,7 @@ class SaleServiceTest {
 
         saleService.create(createRequest, "cashier1");
 
-        assertThat(product.getStockQuantity()).isZero();
+        assertThat(product.getStockQuantity()).isEqualByComparingTo("0");
         verify(productRepository).save(product);
     }
 
@@ -416,7 +419,7 @@ class SaleServiceTest {
     private static SaleItemRequest item(Long productId, int quantity) {
         SaleItemRequest request = new SaleItemRequest();
         request.setProductId(productId);
-        request.setQuantity(quantity);
+        request.setQuantity(BigDecimal.valueOf(quantity));
         return request;
     }
 }

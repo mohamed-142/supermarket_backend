@@ -25,12 +25,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -39,6 +42,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class SaleServiceImpl implements SaleService {
+
+    private static final int MONEY_SCALE = 2;
 
     private final SaleRepository saleRepository;
     private final EmployeeRepository employeeRepository;
@@ -67,7 +72,7 @@ public class SaleServiceImpl implements SaleService {
 
         // Rule #6: totals calculated on backend only
         BigDecimal subtotal = resolvedItems.stream()
-                .map(i -> i.unitPrice().multiply(BigDecimal.valueOf(i.quantity())))
+                .map(ResolvedItem::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal discount = request.getDiscount() != null ? request.getDiscount() : BigDecimal.ZERO;
         if (discount.compareTo(subtotal) > 0) {
@@ -97,7 +102,8 @@ public class SaleServiceImpl implements SaleService {
             item.setProduct(ri.product());
             item.setQuantity(ri.quantity());
             item.setUnitPrice(ri.unitPrice());
-            item.setTotalPrice(ri.unitPrice().multiply(BigDecimal.valueOf(ri.quantity())));
+            item.setTotalPrice(ri.lineTotal());
+            item.setManualWeight(ri.manualWeight());
             items.add(item);
         }
         sale.setItems(items);
@@ -105,10 +111,10 @@ public class SaleServiceImpl implements SaleService {
         // Rule #1: stock decreases only after successful sale completion
         Sale savedSale = saleRepository.save(sale);
         resolvedItems.forEach(ri -> {
-            int newStock = ri.product().getStockQuantity() - ri.quantity();
+            BigDecimal newStock = ri.product().getStockQuantity().subtract(ri.quantity());
             ri.product().setStockQuantity(newStock);
             productRepository.save(ri.product());
-            if (newStock <= ri.product().getMinimumStockLevel()) {
+            if (newStock.compareTo(ri.product().getMinimumStockLevel()) <= 0) {
                 log.warn("Low stock after sale: product id={} sku='{}', stock={}, minimum={}",
                         ri.product().getId(), ri.product().getSku(), newStock, ri.product().getMinimumStockLevel());
             }
@@ -161,8 +167,14 @@ public class SaleServiceImpl implements SaleService {
      * so concurrent sales cannot oversell a product.
      */
     private List<ResolvedItem> resolveAndValidate(List<SaleItemRequest> items) {
-        Map<Long, Integer> quantitiesByProduct = new LinkedHashMap<>();
-        items.forEach(req -> quantitiesByProduct.merge(req.getProductId(), req.getQuantity(), Integer::sum));
+        Map<Long, BigDecimal> quantitiesByProduct = new LinkedHashMap<>();
+        Set<Long> manualWeightProducts = new HashSet<>();
+        items.forEach(req -> {
+            quantitiesByProduct.merge(req.getProductId(), req.getQuantity(), BigDecimal::add);
+            if (req.isManualWeight()) {
+                manualWeightProducts.add(req.getProductId());
+            }
+        });
 
         Map<Long, Product> lockedProducts = productRepository.findAllByIdForUpdate(quantitiesByProduct.keySet())
                 .stream()
@@ -170,7 +182,7 @@ public class SaleServiceImpl implements SaleService {
 
         return quantitiesByProduct.entrySet().stream().map(entry -> {
             Long productId = entry.getKey();
-            int quantity = entry.getValue();
+            BigDecimal quantity = entry.getValue();
             Product product = lockedProducts.get(productId);
             if (product == null) {
                 throw new ResourceNotFoundException("Product not found with id: " + productId);
@@ -181,8 +193,14 @@ public class SaleServiceImpl implements SaleService {
                 throw new BusinessValidationException(
                         "Product '" + product.getName() + "' is not available for sale");
             }
+            if (!product.getUnitOfMeasure().accepts(quantity)) {
+                log.warn("Sale blocked: fractional quantity={} for product id={} sold by {}",
+                        quantity, product.getId(), product.getUnitOfMeasure());
+                throw new BusinessValidationException(
+                        "Quantity for '" + product.getName() + "' must be a whole number");
+            }
 
-            if (product.getStockQuantity() < quantity) {
+            if (product.getStockQuantity().compareTo(quantity) < 0) {
                 log.warn("Sale blocked: insufficient stock for product id={} sku='{}', available={}, requested={}",
                         product.getId(), product.getSku(), product.getStockQuantity(), quantity);
                 throw new BusinessValidationException(
@@ -191,7 +209,8 @@ public class SaleServiceImpl implements SaleService {
                         ", requested: " + quantity);
             }
 
-            return new ResolvedItem(product, quantity, product.getSellingPrice());
+            return new ResolvedItem(product, quantity, product.getSellingPrice(),
+                    manualWeightProducts.contains(productId));
         }).toList();
     }
 
@@ -201,5 +220,11 @@ public class SaleServiceImpl implements SaleService {
         return "REC-" + date + "-" + suffix;
     }
 
-    private record ResolvedItem(Product product, int quantity, BigDecimal unitPrice) {}
+    private record ResolvedItem(Product product, BigDecimal quantity, BigDecimal unitPrice, boolean manualWeight) {
+
+        /** Each line is rounded on its own; the subtotal is the sum of rounded lines, as printed on the receipt. */
+        BigDecimal lineTotal() {
+            return unitPrice.multiply(quantity).setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+        }
+    }
 }

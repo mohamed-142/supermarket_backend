@@ -106,7 +106,9 @@ public class ReportServiceImpl implements ReportService {
                 .map(entry -> {
                     List<SaleItem> productItems = entry.getValue();
                     Product product = productItems.get(0).getProduct();
-                    int totalQty = productItems.stream().mapToInt(SaleItem::getQuantity).sum();
+                    BigDecimal totalQty = productItems.stream()
+                            .map(SaleItem::getQuantity)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
                     BigDecimal totalRevenue = productItems.stream()
                             .map(SaleItem::getTotalPrice)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -137,7 +139,7 @@ public class ReportServiceImpl implements ReportService {
                         .name(p.getName())
                         .currentStock(p.getStockQuantity())
                         .minimumStockLevel(p.getMinimumStockLevel())
-                        .deficit(p.getMinimumStockLevel() - p.getStockQuantity())
+                        .deficit(p.getMinimumStockLevel().subtract(p.getStockQuantity()))
                         .build())
                 .toList();
 

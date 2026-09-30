@@ -18,8 +18,8 @@ public class ProductResponse {
     private final String description;
     private final BigDecimal sellingPrice;
     private final BigDecimal costPrice;
-    private final Integer stockQuantity;
-    private final Integer minimumStockLevel;
+    private final BigDecimal stockQuantity;
+    private final BigDecimal minimumStockLevel;
     private final UnitOfMeasure unitOfMeasure;
     private final Long categoryId;
     private final String categoryName;

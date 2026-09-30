@@ -216,7 +216,7 @@ class SecurityAndPosFlowIntegrationTest extends BaseIntegrationTest {
         // insufficient stock is rejected (6 left)
         assertThat(post("/api/sales", saleBody(product.getId(), 7, "CASH", null), token).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualTo(6);
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("6");
 
         // another cashier cannot close this session
         ResponseEntity<String> hijack = post("/api/sessions/" + sessionId + "/close",
@@ -258,8 +258,8 @@ class SecurityAndPosFlowIntegrationTest extends BaseIntegrationTest {
         product.setName("Product " + suffix());
         product.setSellingPrice(price);
         product.setCostPrice(BigDecimal.ONE);
-        product.setStockQuantity(stock);
-        product.setMinimumStockLevel(0);
+        product.setStockQuantity(BigDecimal.valueOf(stock));
+        product.setMinimumStockLevel(new BigDecimal("0"));
         product.setUnitOfMeasure(UnitOfMeasure.PIECE);
         product.setCategory(category);
         product.setIsActive(true);

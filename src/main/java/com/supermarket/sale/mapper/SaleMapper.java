@@ -19,5 +19,6 @@ public interface SaleMapper {
     @Mapping(target = "productId",   source = "product.id")
     @Mapping(target = "productName", source = "product.name")
     @Mapping(target = "productSku",  source = "product.sku")
+    @Mapping(target = "unitOfMeasure", source = "product.unitOfMeasure")
     SaleItemResponse toResponse(SaleItem item);
 }

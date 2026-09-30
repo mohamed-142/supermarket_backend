@@ -5,6 +5,7 @@ import com.supermarket.common.response.PagedResponse;
 import com.supermarket.product.dto.request.CreateProductRequest;
 import com.supermarket.product.dto.request.UpdateProductRequest;
 import com.supermarket.product.dto.response.ProductResponse;
+import com.supermarket.product.dto.response.ProductScanResponse;
 import com.supermarket.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -49,6 +50,12 @@ public class ProductController {
     @GetMapping("/barcode/{barcode}")
     public ResponseEntity<ApiResponse<ProductResponse>> findByBarcode(@PathVariable String barcode) {
         return ResponseEntity.ok(ApiResponse.success(productService.findByBarcode(barcode)));
+    }
+
+    @Operation(summary = "Resolve a scanned code: product barcode, or scale label with weight/price")
+    @GetMapping("/scan/{code}")
+    public ResponseEntity<ApiResponse<ProductScanResponse>> scan(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.success(productService.scan(code)));
     }
 
     @Operation(summary = "Get all products (paginated, filterable by search / categoryId / activeOnly)")

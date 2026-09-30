@@ -56,8 +56,8 @@ class ProductControllerTest {
                 .name("Laptop")
                 .sellingPrice(new BigDecimal("999.99"))
                 .costPrice(new BigDecimal("750.00"))
-                .stockQuantity(10)
-                .minimumStockLevel(2)
+                .stockQuantity(new BigDecimal("10"))
+                .minimumStockLevel(new BigDecimal("2"))
                 .unitOfMeasure(UnitOfMeasure.PIECE)
                 .categoryId(1L)
                 .categoryName("Electronics")
@@ -69,8 +69,8 @@ class ProductControllerTest {
         validCreateRequest.setName("Laptop");
         validCreateRequest.setSellingPrice(new BigDecimal("999.99"));
         validCreateRequest.setCostPrice(new BigDecimal("750.00"));
-        validCreateRequest.setStockQuantity(10);
-        validCreateRequest.setMinimumStockLevel(2);
+        validCreateRequest.setStockQuantity(new BigDecimal("10"));
+        validCreateRequest.setMinimumStockLevel(new BigDecimal("2"));
         validCreateRequest.setUnitOfMeasure(UnitOfMeasure.PIECE);
         validCreateRequest.setCategoryId(1L);
     }
@@ -218,8 +218,8 @@ class ProductControllerTest {
         request.setName("Updated Laptop");
         request.setSellingPrice(new BigDecimal("1099.99"));
         request.setCostPrice(new BigDecimal("800.00"));
-        request.setStockQuantity(8);
-        request.setMinimumStockLevel(2);
+        request.setStockQuantity(new BigDecimal("8"));
+        request.setMinimumStockLevel(new BigDecimal("2"));
         request.setUnitOfMeasure(UnitOfMeasure.PIECE);
         request.setCategoryId(1L);
         request.setIsActive(true);
@@ -245,8 +245,8 @@ class ProductControllerTest {
         request.setName("Updated");
         request.setSellingPrice(new BigDecimal("100.00"));
         request.setCostPrice(new BigDecimal("50.00"));
-        request.setStockQuantity(5);
-        request.setMinimumStockLevel(1);
+        request.setStockQuantity(new BigDecimal("5"));
+        request.setMinimumStockLevel(new BigDecimal("1"));
         request.setUnitOfMeasure(UnitOfMeasure.PIECE);
         request.setCategoryId(1L);
         request.setIsActive(true);

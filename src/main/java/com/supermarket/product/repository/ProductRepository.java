@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -19,12 +20,14 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     Optional<Product> findByBarcode(String barcode);
 
+    Optional<Product> findBySku(String sku);
+
     boolean existsByBarcode(String barcode);
     boolean existsByBarcodeAndIdNot(String barcode, Long id);
 
     List<Product> findByCategoryId(Long categoryId);
 
-    List<Product> findByStockQuantityLessThanEqualAndIsActiveTrue(Integer threshold);
+    List<Product> findByStockQuantityLessThanEqualAndIsActiveTrue(BigDecimal threshold);
 
     @Query("SELECT p FROM Product p WHERE p.isActive = true AND p.stockQuantity <= p.minimumStockLevel ORDER BY p.stockQuantity ASC")
     List<Product> findLowStockProducts();

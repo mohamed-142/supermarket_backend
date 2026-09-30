@@ -38,3 +38,11 @@ management:
 jwt:
   secret: ${JWT_SECRET:c3VwZXJtYXJrZXQtc3lzdGVtLWRldi1zZWNyZXQta2V5LWNoYW5nZS1pbi1wcm9k}
   expiration: ${JWT_EXPIRATION:86400000}
+
+supermarket:
+  # Barcode labels printed by in-store scales: prefix + item code (= product SKU) + value + check digit
+  scale-barcode:
+    prefix: "20"         # EAN-13: 2-digit prefix + 5 + 5 + check digit = 13
+    item-code-length: 5
+    value-type: WEIGHT   # WEIGHT = grams, PRICE = piastres
+    value-length: 5

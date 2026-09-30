@@ -87,7 +87,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
         pool.shutdown();
 
         assertThat(succeeded).isEqualTo(INITIAL_STOCK);
-        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isZero();
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("0");
         Integer unitsSold = jdbcTemplate.queryForObject(
                 "SELECT COALESCE(SUM(quantity), 0) FROM sale_items WHERE product_id = ?", Integer.class, product.getId());
         assertThat(unitsSold).isEqualTo(INITIAL_STOCK);
@@ -106,7 +106,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
                 .isInstanceOf(BusinessValidationException.class)
                 .hasMessageContaining("Insufficient stock");
 
-        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualTo(10);
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("10");
     }
 
     @Test
@@ -123,7 +123,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
                 .hasMessageContaining("cannot exceed the subtotal");
 
         assertThat(saleRepository.count()).isEqualTo(salesBefore);
-        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualTo(10);
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("10");
     }
 
     @Test
@@ -158,8 +158,8 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
         product.setName("Product " + uniqueSuffix());
         product.setSellingPrice(new BigDecimal("10.00"));
         product.setCostPrice(new BigDecimal("6.00"));
-        product.setStockQuantity(stock);
-        product.setMinimumStockLevel(0);
+        product.setStockQuantity(BigDecimal.valueOf(stock));
+        product.setMinimumStockLevel(new BigDecimal("0"));
         product.setUnitOfMeasure(UnitOfMeasure.PIECE);
         product.setCategory(category);
         product.setIsActive(true);
@@ -190,7 +190,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
     private static SaleItemRequest item(Long productId, int quantity) {
         SaleItemRequest item = new SaleItemRequest();
         item.setProductId(productId);
-        item.setQuantity(quantity);
+        item.setQuantity(BigDecimal.valueOf(quantity));
         return item;
     }
 

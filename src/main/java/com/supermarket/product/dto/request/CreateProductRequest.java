@@ -38,12 +38,14 @@ public class CreateProductRequest {
     private BigDecimal costPrice;
 
     @NotNull(message = "Stock quantity is required")
-    @Min(value = 0, message = "Stock quantity cannot be negative")
-    private Integer stockQuantity;
+    @DecimalMin(value = "0", message = "Stock quantity cannot be negative")
+    @Digits(integer = 9, fraction = 3, message = "Stock quantity must have at most 3 decimal places")
+    private BigDecimal stockQuantity;
 
     @NotNull(message = "Minimum stock level is required")
-    @Min(value = 0, message = "Minimum stock level cannot be negative")
-    private Integer minimumStockLevel;
+    @DecimalMin(value = "0", message = "Minimum stock level cannot be negative")
+    @Digits(integer = 9, fraction = 3, message = "Minimum stock level must have at most 3 decimal places")
+    private BigDecimal minimumStockLevel;
 
     @NotNull(message = "Unit of measure is required")
     private UnitOfMeasure unitOfMeasure;

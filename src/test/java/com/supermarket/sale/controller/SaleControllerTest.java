@@ -65,7 +65,7 @@ class SaleControllerTest {
 
         SaleItemRequest item = new SaleItemRequest();
         item.setProductId(1L);
-        item.setQuantity(2);
+        item.setQuantity(new BigDecimal("2"));
 
         validRequest = new CreateSaleRequest();
         validRequest.setItems(List.of(item));

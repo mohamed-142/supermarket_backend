@@ -63,8 +63,8 @@ class ReportServiceTest {
         product.setSku("SKU-001");
         product.setName("Laptop");
         product.setSellingPrice(new BigDecimal("999.99"));
-        product.setStockQuantity(2);
-        product.setMinimumStockLevel(5);
+        product.setStockQuantity(new BigDecimal("2"));
+        product.setMinimumStockLevel(new BigDecimal("5"));
         product.setIsActive(true);
 
         session = new CashierSession();
@@ -153,7 +153,7 @@ class ReportServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getSku()).isEqualTo("SKU-001");
-        assertThat(result.get(0).getTotalQuantitySold()).isEqualTo(3);
+        assertThat(result.get(0).getTotalQuantitySold()).isEqualByComparingTo("3");
         assertThat(result.get(0).getTotalRevenue()).isEqualTo(new BigDecimal("2999.97"));
     }
 
@@ -177,9 +177,9 @@ class ReportServiceTest {
 
         assertThat(result.getTotalItems()).isEqualTo(1);
         assertThat(result.getItems().get(0).getSku()).isEqualTo("SKU-001");
-        assertThat(result.getItems().get(0).getCurrentStock()).isEqualTo(2);
-        assertThat(result.getItems().get(0).getMinimumStockLevel()).isEqualTo(5);
-        assertThat(result.getItems().get(0).getDeficit()).isEqualTo(3);
+        assertThat(result.getItems().get(0).getCurrentStock()).isEqualByComparingTo("2");
+        assertThat(result.getItems().get(0).getMinimumStockLevel()).isEqualByComparingTo("5");
+        assertThat(result.getItems().get(0).getDeficit()).isEqualByComparingTo("3");
         assertThat(result.getGeneratedAt()).isNotNull();
     }
 
@@ -231,7 +231,7 @@ class ReportServiceTest {
     private SaleItem buildSaleItem(Product p, int qty, String unitPrice) {
         SaleItem item = new SaleItem();
         item.setProduct(p);
-        item.setQuantity(qty);
+        item.setQuantity(BigDecimal.valueOf(qty));
         item.setUnitPrice(new BigDecimal(unitPrice));
         item.setTotalPrice(new BigDecimal(unitPrice).multiply(BigDecimal.valueOf(qty)));
         return item;

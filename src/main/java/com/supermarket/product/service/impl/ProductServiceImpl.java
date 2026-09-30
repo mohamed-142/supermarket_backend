@@ -2,15 +2,21 @@ package com.supermarket.product.service.impl;
 
 import com.supermarket.category.entity.Category;
 import com.supermarket.category.repository.CategoryRepository;
+import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.DuplicateResourceException;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
 import com.supermarket.product.dto.request.CreateProductRequest;
 import com.supermarket.product.dto.request.UpdateProductRequest;
 import com.supermarket.product.dto.response.ProductResponse;
+import com.supermarket.product.dto.response.ProductScanResponse;
 import com.supermarket.product.entity.Product;
+import com.supermarket.product.entity.UnitOfMeasure;
 import com.supermarket.product.mapper.ProductMapper;
 import com.supermarket.product.repository.ProductRepository;
+import com.supermarket.product.scale.ScaleBarcodeParser;
+import com.supermarket.product.scale.ScaleBarcodeProperties;
+import com.supermarket.product.scale.ScaleLabel;
 import com.supermarket.product.service.ProductService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +27,10 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -32,6 +40,8 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
+    private final ScaleBarcodeProperties scaleBarcodeProperties;
+    private final ScaleBarcodeParser scaleBarcodeParser;
 
     @Override
     @Transactional
@@ -43,6 +53,9 @@ public class ProductServiceImpl implements ProductService {
         if (hasBarcode(request.getBarcode()) && productRepository.existsByBarcode(request.getBarcode())) {
             throw new DuplicateResourceException("Product with barcode '" + request.getBarcode() + "' already exists");
         }
+
+        validateUnitRules(request.getSku(), request.getUnitOfMeasure(),
+                request.getStockQuantity(), request.getMinimumStockLevel());
 
         Category category = resolveCategory(request.getCategoryId());
 
@@ -69,6 +82,23 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findByBarcode(barcode)
                 .map(productMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with barcode: " + barcode));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductScanResponse scan(String code) {
+        // A product's own barcode always wins, even if it happens to look like a scale label
+        Optional<Product> byBarcode = productRepository.findByBarcode(code);
+        if (byBarcode.isPresent()) {
+            return productMapper.toScanResponse(byBarcode.get(), null, false);
+        }
+        ScaleLabel label = scaleBarcodeParser.parse(code)
+                .orElseThrow(() -> new ResourceNotFoundException("No product matches scanned code: " + code));
+        Product product = productRepository.findBySku(label.itemCode())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No product with SKU " + label.itemCode() + " for scale label " + code));
+        BigDecimal quantity = label.quantityIn(product.getUnitOfMeasure(), product.getSellingPrice());
+        return productMapper.toScanResponse(product, quantity, true);
     }
 
     @Override
@@ -104,6 +134,9 @@ public class ProductServiceImpl implements ProductService {
         if (hasBarcode(request.getBarcode()) && productRepository.existsByBarcodeAndIdNot(request.getBarcode(), id)) {
             throw new DuplicateResourceException("Product with barcode '" + request.getBarcode() + "' already exists");
         }
+
+        validateUnitRules(request.getSku(), request.getUnitOfMeasure(),
+                request.getStockQuantity(), request.getMinimumStockLevel());
 
         Category category = resolveCategory(request.getCategoryId());
 
@@ -142,6 +175,21 @@ public class ProductServiceImpl implements ProductService {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    /**
+     * Weighed products are identified on scale labels by their SKU, so it must fit the label's item code.
+     * Products counted in whole units cannot hold fractional stock.
+     */
+    private void validateUnitRules(String sku, UnitOfMeasure unit, BigDecimal stock, BigDecimal minimumStock) {
+        if (unit.isFractional() && !scaleBarcodeProperties.isValidItemCode(sku)) {
+            throw new BusinessValidationException("SKU of a product sold by " + unit + " must be exactly "
+                    + scaleBarcodeProperties.itemCodeLength() + " digits, to match scale labels");
+        }
+        if (!unit.accepts(stock) || !unit.accepts(minimumStock)) {
+            throw new BusinessValidationException(
+                    "Stock quantity and minimum stock level of a product sold by " + unit + " must be whole numbers");
+        }
     }
 
     private Category resolveCategory(Long categoryId) {

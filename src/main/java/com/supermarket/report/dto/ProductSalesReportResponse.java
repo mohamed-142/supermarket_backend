@@ -12,6 +12,6 @@ public class ProductSalesReportResponse {
     private final Long productId;
     private final String sku;
     private final String name;
-    private final int totalQuantitySold;
+    private final BigDecimal totalQuantitySold;
     private final BigDecimal totalRevenue;
 }

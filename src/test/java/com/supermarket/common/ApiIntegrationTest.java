@@ -1,0 +1,159 @@
+package com.supermarket.common;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.supermarket.employee.entity.Employee;
+import com.supermarket.employee.entity.Role;
+import com.supermarket.employee.repository.EmployeeRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Base for HTTP-level integration tests: talks to the running application through its public
+ * REST API only, so tests keep describing behaviour while the internals change.
+ */
+public abstract class ApiIntegrationTest extends BaseIntegrationTest {
+
+    private static final String PASSWORD = "S3cure-pass!";
+    private static final java.util.concurrent.atomic.AtomicInteger NUMERIC_SKUS =
+            new java.util.concurrent.atomic.AtomicInteger(10000);
+
+    @Autowired protected TestRestTemplate rest;
+    @Autowired protected ObjectMapper objectMapper;
+    @Autowired private EmployeeRepository employeeRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    // --- actors ---
+
+    protected String adminToken() {
+        return login(createEmployee(Role.ADMIN));
+    }
+
+    /** A cashier with an open session, ready to sell. */
+    protected String cashierWithOpenSession() {
+        String token = login(createEmployee(Role.CASHIER));
+        assertThat(post("/api/sessions/open", Map.of("openingCash", 100), token).getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+        return token;
+    }
+
+    // --- catalogue ---
+
+    protected long createCategory(String adminToken) {
+        ResponseEntity<String> response = post("/api/categories", Map.of("name", "cat-" + suffix()), adminToken);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        return data(response).get("id").asLong();
+    }
+
+    /** Request body for {@code POST /api/products}; callers tweak fields before posting. */
+    protected Map<String, Object> productBody(long categoryId, String sku, String unit, String price, String stock) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("sku", sku);
+        body.put("name", "Product " + sku);
+        body.put("sellingPrice", price);
+        body.put("costPrice", "1.00");
+        body.put("stockQuantity", stock);
+        body.put("minimumStockLevel", "0");
+        body.put("unitOfMeasure", unit);
+        body.put("categoryId", categoryId);
+        return body;
+    }
+
+    protected long createProduct(String adminToken, Map<String, Object> body) {
+        ResponseEntity<String> response = post("/api/products", body, adminToken);
+        assertThat(response.getStatusCode()).as(response.getBody()).isEqualTo(HttpStatus.CREATED);
+        return data(response).get("id").asLong();
+    }
+
+    protected JsonNode getProduct(long productId, String token) {
+        ResponseEntity<String> response = get("/api/products/" + productId, token);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return data(response);
+    }
+
+    // --- sales ---
+
+    protected static Map<String, Object> line(long productId, String quantity) {
+        return Map.of("productId", productId, "quantity", new java.math.BigDecimal(quantity));
+    }
+
+    protected static Map<String, Object> saleBody(List<Map<String, Object>> lines) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("items", lines);
+        body.put("paymentMethod", "CASH");
+        return body;
+    }
+
+    // --- HTTP ---
+
+    protected ResponseEntity<String> post(String url, Object body, String token) {
+        return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers(token)), String.class);
+    }
+
+    protected ResponseEntity<String> put(String url, Object body, String token) {
+        return rest.exchange(url, HttpMethod.PUT, new HttpEntity<>(body, headers(token)), String.class);
+    }
+
+    protected ResponseEntity<String> get(String url, String token) {
+        return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers(token)), String.class);
+    }
+
+    protected JsonNode data(ResponseEntity<String> response) {
+        try {
+            return objectMapper.readTree(response.getBody()).get("data");
+        } catch (Exception ex) {
+            throw new IllegalStateException("Response is not JSON: " + response.getBody(), ex);
+        }
+    }
+
+    /**
+     * Weighed products use the scale item code as SKU: all digits, 5 long by default.
+     * Sequential so SKUs never collide within the shared test database.
+     */
+    protected static String numericSku() {
+        return String.valueOf(NUMERIC_SKUS.getAndIncrement());
+    }
+
+    protected static String suffix() {
+        return UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    private Employee createEmployee(Role role) {
+        Employee employee = new Employee();
+        employee.setUsername(role.name().toLowerCase() + "-" + suffix());
+        employee.setFullName("Api Test " + role);
+        employee.setPasswordHash(passwordEncoder.encode(PASSWORD));
+        employee.setRole(role);
+        return employeeRepository.save(employee);
+    }
+
+    private String login(Employee employee) {
+        ResponseEntity<String> response = post("/api/auth/login",
+                Map.of("username", employee.getUsername(), "password", PASSWORD), null);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return data(response).get("token").asText();
+    }
+
+    private static HttpHeaders headers(String token) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        if (token != null) {
+            headers.setBearerAuth(token);
+        }
+        return headers;
+    }
+}
