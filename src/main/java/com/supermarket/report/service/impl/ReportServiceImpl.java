@@ -5,6 +5,9 @@ import com.supermarket.cashier.entity.SessionStatus;
 import com.supermarket.cashier.repository.CashierSessionRepository;
 import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.ResourceNotFoundException;
+import com.supermarket.delivery.entity.Delivery;
+import com.supermarket.delivery.repository.DeliveryRepository;
+import com.supermarket.delivery.repository.PurchaseTotals;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.product.entity.Product;
@@ -16,12 +19,15 @@ import com.supermarket.sale.entity.Sale;
 import com.supermarket.sale.entity.SaleItem;
 import com.supermarket.sale.repository.SaleItemRepository;
 import com.supermarket.sale.repository.SaleRepository;
+import com.supermarket.supplier.entity.Supplier;
+import com.supermarket.supplier.repository.SupplierRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -35,11 +41,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ReportServiceImpl implements ReportService {
 
+    private static final int MONEY_SCALE = 2;
+
     private final SaleRepository saleRepository;
     private final SaleItemRepository saleItemRepository;
     private final CashierSessionRepository sessionRepository;
     private final EmployeeRepository employeeRepository;
     private final ProductRepository productRepository;
+    private final DeliveryRepository deliveryRepository;
+    private final SupplierRepository supplierRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -70,6 +80,65 @@ public class ReportServiceImpl implements ReportService {
                 .build();
         log.info("Sales report done: from={}, to={}, totalSales={}, totalRevenue={}", from, to, sales.size(), totalRevenue);
         return report;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PurchasesReportResponse getPurchasesReport(LocalDate from, LocalDate to) {
+        List<SupplierPurchasesResponse> suppliers = deliveryRepository
+                .sumBySupplier(from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
+                .map(row -> SupplierPurchasesResponse.builder()
+                        .supplierId(row.getSupplierId())
+                        .supplierNameAr(row.getNameAr())
+                        .supplierNameEn(row.getNameEn())
+                        .supplierIsPlaceholder(row.getIsPlaceholder())
+                        .deliveryCount(row.getDeliveryCount())
+                        .totalCost(row.getTotalCost())
+                        .build())
+                .toList();
+        return PurchasesReportResponse.builder()
+                .from(from)
+                .to(to)
+                .deliveryCount(suppliers.stream().mapToLong(SupplierPurchasesResponse::getDeliveryCount).sum())
+                .totalCost(sum(suppliers, SupplierPurchasesResponse::getTotalCost))
+                .suppliers(suppliers)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SupplierPurchasesReportResponse getSupplierPurchasesReport(Long supplierId, LocalDate from, LocalDate to) {
+        Supplier supplier = supplierRepository.findById(supplierId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessage.SUPPLIER_NOT_FOUND, supplierId));
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.plusDays(1).atStartOfDay();
+        List<Delivery> deliveries = deliveryRepository.findReceived(supplierId, start, end);
+        List<ProductPurchasesResponse> products = deliveryRepository.sumByProduct(supplierId, start, end).stream()
+                .map(ReportServiceImpl::productPurchases)
+                .toList();
+        return SupplierPurchasesReportResponse.builder()
+                .supplierId(supplier.getId())
+                .supplierNameAr(supplier.getNameAr())
+                .supplierNameEn(supplier.getNameEn())
+                .from(from)
+                .to(to)
+                .deliveryCount(deliveries.size())
+                .totalCost(sum(deliveries, Delivery::getTotalCost))
+                .products(products)
+                .build();
+    }
+
+    private static ProductPurchasesResponse productPurchases(PurchaseTotals.ByProduct row) {
+        return ProductPurchasesResponse.builder()
+                .productId(row.getProductId())
+                .sku(row.getSku())
+                .nameAr(row.getNameAr())
+                .nameEn(row.getNameEn())
+                .unitOfMeasure(row.getUnitOfMeasure())
+                .quantity(row.getQuantity())
+                .totalCost(row.getTotalCost())
+                .averageUnitCost(row.getTotalCost().divide(row.getQuantity(), MONEY_SCALE, RoundingMode.HALF_UP))
+                .build();
     }
 
     @Override

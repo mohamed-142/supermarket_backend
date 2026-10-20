@@ -18,4 +18,10 @@ public interface ReportService {
     List<SessionSummaryReportResponse> getSessionSummaries();
 
     SessionSummaryReportResponse getSessionSummary(Long sessionId);
+
+    /** Spending per supplier on deliveries received between the two days (inclusive). */
+    PurchasesReportResponse getPurchasesReport(LocalDate from, LocalDate to);
+
+    /** What was bought from one supplier between the two days (inclusive), per product. */
+    SupplierPurchasesReportResponse getSupplierPurchasesReport(Long supplierId, LocalDate from, LocalDate to);
 }

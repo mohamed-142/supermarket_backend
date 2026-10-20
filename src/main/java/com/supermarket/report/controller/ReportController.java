@@ -69,4 +69,21 @@ public class ReportController {
             @PathVariable Long sessionId) {
         return ResponseEntity.ok(ApiResponse.success(reportService.getSessionSummary(sessionId)));
     }
+
+    @Operation(summary = "Purchases: spending per supplier, biggest first (cancelled deliveries left out)")
+    @GetMapping("/purchases")
+    public ResponseEntity<ApiResponse<PurchasesReportResponse>> getPurchasesReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success(reportService.getPurchasesReport(from, to)));
+    }
+
+    @Operation(summary = "Purchases from one supplier, per product")
+    @GetMapping("/purchases/suppliers/{supplierId}")
+    public ResponseEntity<ApiResponse<SupplierPurchasesReportResponse>> getSupplierPurchasesReport(
+            @PathVariable Long supplierId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success(reportService.getSupplierPurchasesReport(supplierId, from, to)));
+    }
 }
