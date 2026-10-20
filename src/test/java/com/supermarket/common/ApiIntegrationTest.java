@@ -13,6 +13,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.HashMap;
@@ -31,6 +34,8 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     private static final String PASSWORD = "S3cure-pass!";
     private static final java.util.concurrent.atomic.AtomicInteger NUMERIC_SKUS =
             new java.util.concurrent.atomic.AtomicInteger(10000);
+    private static final java.util.concurrent.atomic.AtomicInteger MOBILES =
+            new java.util.concurrent.atomic.AtomicInteger((int) (System.currentTimeMillis() % 100_000_000));
 
     @Autowired protected TestRestTemplate rest;
     @Autowired protected ObjectMapper objectMapper;
@@ -88,6 +93,74 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
         return data(response);
     }
 
+    // --- suppliers ---
+
+    protected long createSupplier(String adminToken) {
+        String suffix = suffix();
+        ResponseEntity<String> response = post("/api/suppliers",
+                Map.of("nameAr", "مورد " + suffix, "nameEn", "Supplier " + suffix), adminToken);
+        assertThat(response.getStatusCode()).as(response.getBody()).isEqualTo(HttpStatus.CREATED);
+        return data(response).get("id").asLong();
+    }
+
+    /** The built-in "New external supplier", used when the real supplier is not saved yet. */
+    protected JsonNode externalSupplier(String adminToken) {
+        JsonNode found = data(get("/api/suppliers?search=New external supplier", adminToken)).get("items");
+        for (JsonNode supplier : found) {
+            if (supplier.get("isPlaceholder").asBoolean()) {
+                return supplier;
+            }
+        }
+        throw new AssertionError("No built-in external supplier in " + found);
+    }
+
+    /** Unique within the shared test database: 01 + 9 digits. */
+    protected static String uniqueMobile() {
+        return "01" + String.format("%09d", MOBILES.getAndIncrement());
+    }
+
+    // --- deliveries ---
+
+    protected static Map<String, Object> deliveryBody(Long supplierId, String note, String invoice,
+                                                      List<Map<String, Object>> lines) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("supplierId", supplierId);
+        body.put("supplierNote", note);
+        body.put("invoiceNumber", invoice);
+        body.put("lines", lines);
+        return body;
+    }
+
+    /** Any field may be null, to test what the server says about it. */
+    protected static Map<String, Object> deliveryLine(Long productId, String quantity, String unitCost) {
+        Map<String, Object> line = new HashMap<>();
+        line.put("productId", productId);
+        line.put("quantity", quantity);
+        line.put("unitCost", unitCost);
+        return line;
+    }
+
+    /** {@code POST /api/deliveries} as the Deliveries screen sends it: the delivery as JSON plus invoice photos. */
+    protected ResponseEntity<String> receiveDelivery(String token, Map<String, Object> delivery, String language,
+                                                     byte[]... photos) {
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        HttpHeaders json = new HttpHeaders();
+        json.setContentType(MediaType.APPLICATION_JSON);
+        form.add("delivery", new HttpEntity<>(delivery, json));
+        for (int i = 0; i < photos.length; i++) {
+            form.add("photos", file("invoice-" + (i + 1) + ".jpg", photos[i]));
+        }
+        return multipart(HttpMethod.POST, "/api/deliveries", form, token, language);
+    }
+
+    /** Receives one line from a new supplier and returns the delivery. */
+    protected JsonNode receive(String adminToken, long productId, String quantity, String unitCost) {
+        ResponseEntity<String> response = receiveDelivery(adminToken, deliveryBody(createSupplier(adminToken), null, null,
+                List.of(deliveryLine(productId, quantity, unitCost))), null);
+        assertThat(response.getStatusCode()).as(response.getBody()).isEqualTo(HttpStatus.CREATED);
+        return data(response);
+    }
+
     // --- sales ---
 
     protected static Map<String, Object> line(long productId, String quantity) {
@@ -117,7 +190,11 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
     }
 
     protected ResponseEntity<String> delete(String url, String token) {
-        return rest.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers(token)), String.class);
+        return delete(url, token, null);
+    }
+
+    protected ResponseEntity<String> delete(String url, String token, String language) {
+        return rest.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers(token, language)), String.class);
     }
 
     protected ResponseEntity<String> get(String url, String token) {
@@ -126,6 +203,39 @@ public abstract class ApiIntegrationTest extends BaseIntegrationTest {
 
     protected ResponseEntity<String> get(String url, String token, String language) {
         return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers(token, language)), String.class);
+    }
+
+    /** A multipart form with one file, as a browser sends it. */
+    protected ResponseEntity<String> upload(HttpMethod method, String url, String part, String fileName, byte[] content,
+                                            String token, String language) {
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        form.add(part, file(fileName, content));
+        return multipart(method, url, form, token, language);
+    }
+
+    protected ResponseEntity<String> multipart(HttpMethod method, String url, MultiValueMap<String, Object> form,
+                                               String token, String language) {
+        HttpHeaders headers = headers(token, language);
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        return rest.exchange(url, method, new HttpEntity<>(form, headers), String.class);
+    }
+
+    /** A file part; its declared type says nothing, so only the content can tell what it is. */
+    protected static HttpEntity<ByteArrayResource> file(String fileName, byte[] content) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        return new HttpEntity<>(new ByteArrayResource(content) {
+            @Override
+            public String getFilename() {
+                return fileName;
+            }
+        }, headers);
+    }
+
+    protected ResponseEntity<byte[]> download(String url, String token) {
+        HttpHeaders headers = headers(token, null);
+        headers.setAccept(List.of(MediaType.ALL));
+        return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), byte[].class);
     }
 
     protected JsonNode data(ResponseEntity<String> response) {

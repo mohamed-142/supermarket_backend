@@ -27,6 +27,13 @@ spring:
     locale: en
     locale-resolver: accept-header
 
+  # Photos are checked one by one (2 MB each, see ImageStorage) so the user is told which one is too big;
+  # these limits only cut off uploads far beyond that
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 40MB
+
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -49,6 +56,11 @@ jwt:
   expiration: ${JWT_EXPIRATION:86400000}
 
 supermarket:
+  # Uploaded photos are kept in this folder for now (a docker volume in docker-compose). Moving to another
+  # storage service later means a new FileStorageService implementation, not changes to the features.
+  storage:
+    root: ${STORAGE_ROOT:./data/uploads}
+
   # Barcode labels printed by in-store scales: prefix + item code (= product SKU) + value + check digit
   scale-barcode:
     prefix: "20"         # EAN-13: 2-digit prefix + 5 + 5 + check digit = 13

@@ -34,3 +34,6 @@ build/
 *.class
 *.jar
 *.war
+
+### Uploaded photos when running outside docker (supermarket.storage.root) ###
+/data/

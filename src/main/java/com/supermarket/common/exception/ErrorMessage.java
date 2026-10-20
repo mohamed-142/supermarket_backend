@@ -65,6 +65,19 @@ public enum ErrorMessage {
     STOCK_INSUFFICIENT("error.stock.insufficient"),
     STOCK_MOVEMENT_NOT_MANUAL("error.stock.movementNotManual"),
 
+    // --- suppliers ---
+    SUPPLIER_NOT_FOUND("error.supplier.notFound"),
+    SUPPLIER_MOBILE_TAKEN("error.supplier.mobileTaken"),
+    SUPPLIER_BUILT_IN("error.supplier.builtIn"),
+    SUPPLIER_NO_IMAGE("error.supplier.noImage"),
+
+    // --- photos and files ---
+    FILE_NOT_AN_IMAGE("error.file.notAnImage"),
+    FILE_TOO_LARGE("error.file.tooLarge"),
+    FILE_MISSING("error.file.missing"),
+    UPLOAD_TOO_LARGE("error.file.uploadTooLarge"),
+    FILE_STORAGE_UNAVAILABLE("error.file.storageUnavailable"),
+
     // --- request problems caught by the global handler ---
     PARAMETER_INVALID("error.request.parameterInvalid"),
     PARAMETER_MISSING("error.request.parameterMissing"),

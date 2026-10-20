@@ -1,6 +1,8 @@
 package com.supermarket.common.exception;
 
 import com.supermarket.common.response.ApiResponse;
+import com.supermarket.common.storage.ImageStorage;
+import com.supermarket.common.storage.StorageUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,6 +21,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.LinkedHashMap;
@@ -52,6 +56,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UnauthorizedOperationException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnauthorizedOperation(UnauthorizedOperationException ex) {
         return error(HttpStatus.FORBIDDEN, ex);
+    }
+
+    @ExceptionHandler(StorageUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleStorageUnavailable(StorageUnavailableException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ex);
+    }
+
+    /** Above the multipart limit the request is cut off before any photo can be checked on its own. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        log.debug("Upload too large: {}", ex.getMessage());
+        return error(HttpStatus.PAYLOAD_TOO_LARGE, ErrorMessage.UPLOAD_TOO_LARGE, ImageStorage.MAX_MEGABYTES);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingPart(MissingServletRequestPartException ex) {
+        return error(HttpStatus.BAD_REQUEST, ErrorMessage.FILE_MISSING);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
