@@ -1,6 +1,7 @@
 package com.supermarket.stock.entity;
 
 import com.supermarket.common.entity.BaseEntity;
+import com.supermarket.delivery.entity.Delivery;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.product.entity.Product;
 import jakarta.persistence.Column;
@@ -43,11 +44,10 @@ public class StockMovement extends BaseEntity {
     @Column(precision = 10, scale = 2)
     private BigDecimal unitCost;
 
-    @Column(length = 150)
-    private String supplierName;
-
-    @Column(length = 100)
-    private String supplierInvoiceNumber;
+    /** The delivery a RECEIVE line belongs to, or the cancelled delivery a DELIVERY_CANCELLED line reverses. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivery_id")
+    private Delivery delivery;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)

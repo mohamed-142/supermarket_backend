@@ -118,7 +118,7 @@ class ProductServiceTest {
         assertThat(result.getSku()).isEqualTo("SKU-001");
         assertThat(result.getCategoryId()).isEqualTo(1L);
         verify(productRepository).save(any(Product.class));
-        verify(stockMovementService).receiveInitialStock(product, new BigDecimal("10"), "admin");
+        verify(stockMovementService).recordOpeningBalance(product, new BigDecimal("10"), "admin");
     }
 
     @Test

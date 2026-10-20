@@ -15,5 +15,10 @@ public interface StockMovementMapper {
     @Mapping(target = "productNameEn",    source = "product.nameEn")
     @Mapping(target = "unitOfMeasure",    source = "product.unitOfMeasure")
     @Mapping(target = "employeeUsername", source = "createdBy.username")
+    @Mapping(target = "deliveryId",       source = "delivery.id")
+    @Mapping(target = "deliveryNumber",   source = "delivery.deliveryNumber")
+    @Mapping(target = "supplierNameAr",   source = "delivery.supplier.nameAr")
+    @Mapping(target = "supplierNameEn",   source = "delivery.supplier.nameEn")
+    @Mapping(target = "invoiceNumber",    source = "delivery.invoiceNumber")
     StockMovementResponse toResponse(StockMovement movement);
 }

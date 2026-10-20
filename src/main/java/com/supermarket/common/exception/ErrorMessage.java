@@ -70,6 +70,7 @@ public enum ErrorMessage {
     SUPPLIER_MOBILE_TAKEN("error.supplier.mobileTaken"),
     SUPPLIER_BUILT_IN("error.supplier.builtIn"),
     SUPPLIER_NO_IMAGE("error.supplier.noImage"),
+    SUPPLIER_INACTIVE("error.supplier.inactive"),
 
     // --- photos and files ---
     FILE_NOT_AN_IMAGE("error.file.notAnImage"),
@@ -77,6 +78,25 @@ public enum ErrorMessage {
     FILE_MISSING("error.file.missing"),
     UPLOAD_TOO_LARGE("error.file.uploadTooLarge"),
     FILE_STORAGE_UNAVAILABLE("error.file.storageUnavailable"),
+
+    // --- deliveries ---
+    DELIVERY_NOT_FOUND("error.delivery.notFound"),
+    DELIVERY_PHOTO_NOT_FOUND("error.delivery.photoNotFound"),
+    DELIVERY_EXTERNAL_NOTE_REQUIRED("error.delivery.externalNoteRequired"),
+    DELIVERY_TOO_MANY_PHOTOS("error.delivery.tooManyPhotos"),
+    DELIVERY_LINE_NO_PRODUCT("error.delivery.lineNoProduct"),
+    DELIVERY_LINE_PRODUCT_NOT_FOUND("error.delivery.lineProductNotFound"),
+    DELIVERY_LINE_PRODUCT_INACTIVE("error.delivery.lineProductInactive"),
+    DELIVERY_LINE_DUPLICATE("error.delivery.lineDuplicate"),
+    DELIVERY_LINE_QUANTITY_MISSING("error.delivery.lineQuantityMissing"),
+    DELIVERY_LINE_QUANTITY_INVALID("error.delivery.lineQuantityInvalid"),
+    DELIVERY_LINE_QUANTITY_NOT_WHOLE("error.delivery.lineQuantityNotWhole"),
+    DELIVERY_LINE_UNIT_COST_MISSING("error.delivery.lineUnitCostMissing"),
+    DELIVERY_LINE_UNIT_COST_INVALID("error.delivery.lineUnitCostInvalid"),
+    DELIVERY_SUPPLIER_FIXED("error.delivery.supplierFixed"),
+    DELIVERY_ALREADY_EXTERNAL("error.delivery.alreadyExternal"),
+    DELIVERY_ALREADY_CANCELLED("error.delivery.alreadyCancelled"),
+    DELIVERY_CANCEL_INSUFFICIENT_STOCK("error.delivery.cancelInsufficientStock"),
 
     // --- request problems caught by the global handler ---
     PARAMETER_INVALID("error.request.parameterInvalid"),

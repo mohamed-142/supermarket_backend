@@ -1,6 +1,5 @@
 package com.supermarket.stock;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.supermarket.common.ApiIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,90 +14,22 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * G2: stock only changes through recorded movements. Admins receive goods and adjust stock; every change
+ * G2: stock only changes through recorded movements. Admins adjust stock here (goods arrive as deliveries); every change
  * says who, how much, why, and what the stock was afterwards.
  */
 class StockMovementIntegrationTest extends ApiIntegrationTest {
 
-    // --- receiving ---
+    // --- receiving is done through deliveries (DeliveryIntegrationTest) ---
 
     @Test
-    void receiving_addsToStock_andRecordsWhoWhatAndFromWhom() {
+    void goodsCanNoLongerBeReceivedOneProductAtATime() {
         String admin = adminToken();
         long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "10"));
 
-        ResponseEntity<String> response = post("/api/stock-movements/receive", Map.of(
-                "productId", productId, "quantity", 24,
-                "supplierName", "شركة النيل", "supplierInvoiceNumber", "INV-778"), admin);
-
-        assertThat(response.getStatusCode()).as(response.getBody()).isEqualTo(HttpStatus.CREATED);
-        JsonNode movement = data(response);
-        assertThat(movement.get("type").asText()).isEqualTo("RECEIVE");
-        assertThat(movement.get("quantity").decimalValue()).isEqualByComparingTo("24");
-        assertThat(movement.get("stockAfter").decimalValue()).isEqualByComparingTo("34");
-        assertThat(movement.get("supplierName").asText()).isEqualTo("شركة النيل");
-        assertThat(movement.get("supplierInvoiceNumber").asText()).isEqualTo("INV-778");
-        assertThat(movement.get("employeeUsername").asText()).startsWith("admin-");
-        assertThat(getProduct(productId, admin).get("stockQuantity").decimalValue()).isEqualByComparingTo("34");
-    }
-
-    @Test
-    void receivingWithAUnitCost_updatesTheCostPrice_andWithoutOneLeavesIt() {
-        String admin = adminToken();
-        long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "0"));
-
-        post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", 10, "unitCost", "3.40"), admin);
-        assertThat(getProduct(productId, admin).get("costPrice").decimalValue()).isEqualByComparingTo("3.40");
-
-        post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", 10), admin);
-        assertThat(getProduct(productId, admin).get("costPrice").decimalValue()).isEqualByComparingTo("3.40");
-    }
-
-    @Test
-    void receivingAFractionalQuantity_isOnlyForGoodsSoldByWeightOrVolume() {
-        String admin = adminToken();
-        long categoryId = createCategory(admin);
-        long cheese = createProduct(admin, productBody(categoryId, numericSku(), "KILOGRAM", "80.00", "1.250"));
-        long soap = createProduct(admin, productBody(categoryId, "PC-" + suffix(), "PIECE", "10.00", "5"));
-
-        ResponseEntity<String> weighed = post("/api/stock-movements/receive", Map.of("productId", cheese, "quantity", "2.5"), admin);
-        ResponseEntity<String> counted = post("/api/stock-movements/receive", Map.of("productId", soap, "quantity", "2.5"), admin);
-
-        assertThat(weighed.getStatusCode()).as(weighed.getBody()).isEqualTo(HttpStatus.CREATED);
-        assertThat(data(weighed).get("stockAfter").decimalValue()).isEqualByComparingTo("3.750");
-        assertThat(counted.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(counted)).endsWith("is counted in whole units. Enter a whole number as the quantity");
-    }
-
-    @Test
-    void receivingForAnInactiveProduct_isAllowed() {
-        String admin = adminToken();
-        long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "0"));
-        delete("/api/products/" + productId, admin);
-
-        ResponseEntity<String> response = post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", 6), admin);
-
-        assertThat(response.getStatusCode()).as(response.getBody()).isEqualTo(HttpStatus.CREATED);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"0", "-3"})
-    void receivingNothingOrLess_isRejected(String quantity) {
-        String admin = adminToken();
-        long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "1"));
-
-        ResponseEntity<String> response = post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", quantity), admin);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(response)).isEqualTo("Quantity must be greater than 0");
-    }
-
-    @Test
-    void receivingForAProductThatDoesNotExist_isNotFound() {
-        ResponseEntity<String> response = post("/api/stock-movements/receive", Map.of("productId", 999999, "quantity", 1), adminToken());
+        ResponseEntity<String> response = post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", 24), admin);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(message(response)).isEqualTo("Product #999999 no longer exists. Reload the page and choose another product");
+        assertThat(getProduct(productId, admin).get("stockQuantity").decimalValue()).isEqualByComparingTo("10");
     }
 
     // --- adjusting ---
@@ -142,7 +73,7 @@ class StockMovementIntegrationTest extends ApiIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"SALE", "RETURN", "RECEIVE", "OPENING_BALANCE"})
+    @ValueSource(strings = {"SALE", "RETURN", "RECEIVE", "DELIVERY_CANCELLED", "OPENING_BALANCE"})
     void movementsTheSystemRecords_cannotBeEnteredAsAdjustments(String type) {
         String admin = adminToken();
         long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "10"));
@@ -158,13 +89,11 @@ class StockMovementIntegrationTest extends ApiIntegrationTest {
     // --- who may do this ---
 
     @Test
-    void cashiers_cannotReceiveAdjustOrSeeTheHistory() {
+    void cashiers_cannotAdjustOrSeeTheHistory() {
         String admin = adminToken();
         long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "10"));
         String cashier = cashierWithOpenSession();
 
-        assertThat(post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", 1), cashier)
-                .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(post("/api/stock-movements/adjust", adjustment(productId, "DAMAGE", "1", "Broken"), cashier)
                 .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(get("/api/stock-movements?productId=" + productId, cashier).getStatusCode())

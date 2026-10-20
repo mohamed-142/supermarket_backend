@@ -3,7 +3,6 @@ package com.supermarket.stock.controller;
 import com.supermarket.common.response.ApiResponse;
 import com.supermarket.common.response.PagedResponse;
 import com.supermarket.stock.dto.request.AdjustStockRequest;
-import com.supermarket.stock.dto.request.ReceiveStockRequest;
 import com.supermarket.stock.dto.response.StockMovementResponse;
 import com.supermarket.stock.entity.StockMovementType;
 import com.supermarket.stock.service.StockMovementService;
@@ -28,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 
-@Tag(name = "Stock movements", description = "Goods received, stock adjustments and stock history")
+@Tag(name = "Stock movements", description = "Stock adjustments and stock history (goods arrive as deliveries)")
 @SecurityRequirement(name = "Bearer Authentication")
 @RestController
 @RequestMapping("/api/stock-movements")
@@ -40,14 +39,6 @@ public class StockMovementController {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
     private final StockMovementService movementService;
-
-    @Operation(summary = "Record goods received; a unit cost becomes the product's cost price")
-    @PostMapping("/receive")
-    public ResponseEntity<ApiResponse<StockMovementResponse>> receive(
-            @Valid @RequestBody ReceiveStockRequest request, Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Stock received", movementService.receive(request, authentication.getName())));
-    }
 
     @Operation(summary = "Adjust stock by hand: count difference, damage or expiry, with a reason")
     @PostMapping("/adjust")

@@ -7,8 +7,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Arrays;
-
+import static com.supermarket.common.TestImages.png;
+import static com.supermarket.common.TestImages.jpeg;
+import static com.supermarket.common.TestImages.webp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -132,28 +133,5 @@ class SupplierPhotoIntegrationTest extends ApiIntegrationTest {
         upload(HttpMethod.PUT, "/api/suppliers/" + id + "/image", "file", "p.png", png(100), admin, null);
 
         assertThat(get("/api/suppliers/" + id + "/image", null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-    }
-
-    // --- image bytes: a real signature followed by filler, as big as a test needs ---
-
-    protected static byte[] png(int size) {
-        return withSignature(size, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A);
-    }
-
-    protected static byte[] jpeg(int size) {
-        return withSignature(size, 0xFF, 0xD8, 0xFF, 0xE0);
-    }
-
-    protected static byte[] webp(int size) {
-        return withSignature(size, 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P');
-    }
-
-    private static byte[] withSignature(int size, int... signature) {
-        byte[] bytes = new byte[size];
-        Arrays.fill(bytes, (byte) 7);
-        for (int i = 0; i < signature.length; i++) {
-            bytes[i] = (byte) signature[i];
-        }
-        return bytes;
     }
 }

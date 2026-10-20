@@ -23,8 +23,12 @@ public class StockMovementResponse {
     private final BigDecimal quantity;
     private final BigDecimal stockAfter;
     private final BigDecimal unitCost;
-    private final String supplierName;
-    private final String supplierInvoiceNumber;
+    /** The delivery of a receipt (or of a cancelled delivery's reversal); null for other movements. */
+    private final Long deliveryId;
+    private final String deliveryNumber;
+    private final String supplierNameAr;
+    private final String supplierNameEn;
+    private final String invoiceNumber;
     private final StockReferenceType referenceType;
     private final Long referenceId;
     private final String reason;

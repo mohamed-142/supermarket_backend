@@ -72,7 +72,7 @@ public class ProductServiceImpl implements ProductService {
         product.setStockQuantity(BigDecimal.ZERO);
 
         Product saved = productRepository.save(product);
-        stockMovementService.receiveInitialStock(saved, request.getStockQuantity(), currentUsername);
+        stockMovementService.recordOpeningBalance(saved, request.getStockQuantity(), currentUsername);
         log.info("Product created with id={}, sku={}", saved.getId(), saved.getSku());
         return productMapper.toResponse(saved);
     }

@@ -4,12 +4,12 @@ import com.supermarket.common.exception.BusinessValidationException;
 import com.supermarket.common.exception.ErrorMessage;
 import com.supermarket.common.exception.ResourceNotFoundException;
 import com.supermarket.common.response.PagedResponse;
+import com.supermarket.delivery.entity.Delivery;
 import com.supermarket.employee.entity.Employee;
 import com.supermarket.employee.repository.EmployeeRepository;
 import com.supermarket.product.entity.Product;
 import com.supermarket.product.repository.ProductRepository;
 import com.supermarket.stock.dto.request.AdjustStockRequest;
-import com.supermarket.stock.dto.request.ReceiveStockRequest;
 import com.supermarket.stock.dto.response.StockMovementResponse;
 import com.supermarket.stock.entity.StockMovement;
 import com.supermarket.stock.entity.StockMovementType;
@@ -42,26 +42,6 @@ public class StockMovementServiceImpl implements StockMovementService {
 
     @Override
     @Transactional
-    public StockMovementResponse receive(ReceiveStockRequest request, String currentUsername) {
-        Employee employee = employee(currentUsername);
-        Product product = lockProduct(request.getProductId());
-
-        StockMovement movement = move(product, StockMovementType.RECEIVE, request.getQuantity(), employee);
-        movement.setUnitCost(request.getUnitCost());
-        movement.setSupplierName(request.getSupplierName());
-        movement.setSupplierInvoiceNumber(request.getSupplierInvoiceNumber());
-        if (request.getUnitCost() != null) {
-            product.setCostPrice(request.getUnitCost());
-        }
-
-        StockMovement saved = save(product, movement);
-        log.info("Stock received: product id={} sku='{}', quantity={}, stockAfter={}, by={}",
-                product.getId(), product.getSku(), request.getQuantity(), saved.getStockAfter(), currentUsername);
-        return movementMapper.toResponse(saved);
-    }
-
-    @Override
-    @Transactional
     public StockMovementResponse adjust(AdjustStockRequest request, String currentUsername) {
         if (!request.getType().isAdjustment()) {
             throw new BusinessValidationException(ErrorMessage.STOCK_MOVEMENT_NOT_MANUAL);
@@ -81,10 +61,31 @@ public class StockMovementServiceImpl implements StockMovementService {
 
     @Override
     @Transactional
-    public void receiveInitialStock(Product newProduct, BigDecimal quantity, String currentUsername) {
+    public void recordOpeningBalance(Product newProduct, BigDecimal quantity, String currentUsername) {
         if (quantity.signum() > 0) {
-            save(newProduct, move(newProduct, StockMovementType.RECEIVE, quantity, employee(currentUsername)));
+            save(newProduct, move(newProduct, StockMovementType.OPENING_BALANCE, quantity, employee(currentUsername)));
         }
+    }
+
+    @Override
+    @Transactional
+    public StockMovement recordReceipt(Product lockedProduct, BigDecimal quantity, BigDecimal unitCost,
+                                       Delivery delivery, Employee employee) {
+        StockMovement movement = move(lockedProduct, StockMovementType.RECEIVE, quantity, employee);
+        movement.setUnitCost(unitCost);
+        movement.setDelivery(delivery);
+        lockedProduct.setCostPrice(unitCost);
+        return save(lockedProduct, movement);
+    }
+
+    @Override
+    @Transactional
+    public void recordDeliveryCancellation(Product lockedProduct, BigDecimal quantity, Delivery delivery,
+                                           String reason, Employee employee) {
+        StockMovement movement = move(lockedProduct, StockMovementType.DELIVERY_CANCELLED, quantity, employee);
+        movement.setDelivery(delivery);
+        movement.setReason(reason);
+        save(lockedProduct, movement);
     }
 
     @Override

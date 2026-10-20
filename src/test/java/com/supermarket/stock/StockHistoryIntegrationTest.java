@@ -41,17 +41,19 @@ class StockHistoryIntegrationTest extends ApiIntegrationTest {
     }
 
     @Test
-    void creatingAProductWithStock_recordsItAsReceived_andWithoutStockRecordsNothing() {
+    void creatingAProductWithStock_recordsItAsAnOpeningBalance_andWithoutStockRecordsNothing() {
         String admin = adminToken();
         long categoryId = createCategory(admin);
         long stocked = createProduct(admin, productBody(categoryId, "PC-" + suffix(), "PIECE", "5.00", "10"));
         long empty = createProduct(admin, productBody(categoryId, "PC-" + suffix(), "PIECE", "5.00", "0"));
 
-        JsonNode received = history("productId=" + stocked, admin);
-        assertThat(received).hasSize(1);
-        assertThat(received.get(0).get("type").asText()).isEqualTo("RECEIVE");
-        assertThat(received.get(0).get("quantity").decimalValue()).isEqualByComparingTo("10");
-        assertThat(received.get(0).get("employeeUsername").asText()).startsWith("admin-");
+        // the stock it starts with was not delivered by anyone: no supplier, no delivery
+        JsonNode opening = history("productId=" + stocked, admin);
+        assertThat(opening).hasSize(1);
+        assertThat(opening.get(0).get("type").asText()).isEqualTo("OPENING_BALANCE");
+        assertThat(opening.get(0).get("quantity").decimalValue()).isEqualByComparingTo("10");
+        assertThat(opening.get(0).get("employeeUsername").asText()).startsWith("admin-");
+        assertThat(opening.get(0).get("deliveryId").isNull()).isTrue();
         assertThat(history("productId=" + empty, admin)).isEmpty();
     }
 
@@ -77,14 +79,14 @@ class StockHistoryIntegrationTest extends ApiIntegrationTest {
     void theStock_isAlwaysTheLatestMovementsStockAfter_andHistoryIsNewestFirst() {
         String admin = adminToken();
         long productId = createProduct(admin, productBody(createCategory(admin), "PC-" + suffix(), "PIECE", "5.00", "10"));
-        post("/api/stock-movements/receive", Map.of("productId", productId, "quantity", 5), admin);
+        receive(admin, productId, "5", "2.00");
         post("/api/stock-movements/adjust", Map.of("productId", productId, "type", "DAMAGE", "quantity", 2,
                 "reason", "Dropped"), admin);
         post("/api/sales", saleBody(List.of(line(productId, "3"))), cashierWithOpenSession());
 
         JsonNode movements = history("productId=" + productId, admin);
 
-        assertThat(types(movements)).containsExactly("SALE", "DAMAGE", "RECEIVE", "RECEIVE");
+        assertThat(types(movements)).containsExactly("SALE", "DAMAGE", "RECEIVE", "OPENING_BALANCE");
         // 10 on creation, +5 received = 15, -2 damaged = 13, -3 sold = 10
         assertThat(stockAfters(movements)).containsExactly("10", "13", "15", "10");
         assertThat(getProduct(productId, admin).get("stockQuantity").decimalValue()).isEqualByComparingTo("10");
