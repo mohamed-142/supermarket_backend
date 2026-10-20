@@ -88,9 +88,9 @@ class ProductSearchAndSortIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> categories = get("/api/categories?sort=name,asc", admin, "ar");
 
         assertThat(products.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(products)).isEqualTo("Invalid value for sort");
+        assertThat(message(products)).isEqualTo("The value of sort is not valid. Reload the page and try again");
         assertThat(categories.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(categories)).isEqualTo("القيمة المدخلة في sort غير صحيحة");
+        assertThat(message(categories)).isEqualTo("قيمة sort غير صحيحة. حدّث الصفحة وحاول مرة أخرى");
     }
 
     private long createNamed(String admin, long categoryId, String nameAr, String nameEn) {

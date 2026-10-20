@@ -154,7 +154,7 @@ class CashierSessionControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("You can only close your own session"));
+                .andExpect(jsonPath("$.message").value("You can only close your own session. Ask an administrator to close this one"));
     }
 
     @Test

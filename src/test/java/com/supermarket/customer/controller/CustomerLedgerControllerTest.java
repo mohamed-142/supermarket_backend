@@ -156,7 +156,7 @@ class CustomerLedgerControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("Sale entries are recorded automatically and cannot be added by hand"));
+                .andExpect(jsonPath("$.message").value("Sale entries are recorded automatically when a sale is made. Choose another entry type, such as a payment"));
     }
 
     @Test

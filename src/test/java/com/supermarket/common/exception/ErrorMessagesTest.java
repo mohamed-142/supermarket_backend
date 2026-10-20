@@ -33,17 +33,32 @@ class ErrorMessagesTest {
         assertThat(arabic).containsPattern("[\\u0600-\\u06FF]").isNotEqualTo(english);
     }
 
+    /** Rule: the user must be able to solve the problem, so the cause is always followed by what to do. */
+    @ParameterizedTest
+    @EnumSource(ErrorMessage.class)
+    void everyError_saysWhatWentWrong_andThenWhatToDo(ErrorMessage message) {
+        for (Locale locale : new Locale[] {Locale.ENGLISH, ARABIC}) {
+            String text = ErrorMessages.format(message, locale, "A", "B", "C");
+            String[] causeAndFix = text.split("\\. ", 2);
+
+            assertThat(causeAndFix).as("%s in %s: \"%s\" needs \"<what went wrong>. <what to do>\"", message, locale, text)
+                    .hasSize(2);
+            assertThat(causeAndFix[1]).as("%s in %s: what to do", message, locale).isNotBlank();
+        }
+    }
+
     @Test
     void aBilingualName_showsInTheReadersLanguage_orInTheOtherOneWhenMissing() {
         LocalizedName both = new LocalizedName("شاي", "Tea");
         LocalizedName englishOnly = new LocalizedName(null, "Old Tea");
 
         assertThat(ErrorMessages.format(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, ARABIC, both))
-                .isEqualTo("المنتج شاي غير متاح للبيع");
+                .isEqualTo("المنتج شاي غير متاح للبيع لأنه معطل. احذفه من السلة أو اطلب من المدير تفعيله");
         assertThat(ErrorMessages.format(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, Locale.ENGLISH, both))
-                .isEqualTo("Tea is not available for sale");
+                .isEqualTo("Tea is not available for sale because it is deactivated. "
+                        + "Remove it from the cart, or ask an administrator to activate it");
         assertThat(ErrorMessages.format(ErrorMessage.SALE_PRODUCT_UNAVAILABLE, ARABIC, englishOnly))
-                .isEqualTo("المنتج Old Tea غير متاح للبيع");
+                .isEqualTo("المنتج Old Tea غير متاح للبيع لأنه معطل. احذفه من السلة أو اطلب من المدير تفعيله");
     }
 
     @Test
@@ -56,21 +71,21 @@ class ErrorMessagesTest {
     void numbers_printAsPlainDigits_withoutGroupingOrTrailingZeros() {
         assertThat(ErrorMessages.format(ErrorMessage.SALE_INSUFFICIENT_STOCK, Locale.ENGLISH,
                 "Rice", new BigDecimal("2.000"), new BigDecimal("0.750")))
-                .isEqualTo("Insufficient stock for Rice: 2 available, 0.75 requested");
+                .isEqualTo("Not enough stock of Rice: 2 available, 0.75 requested. Lower the quantity, or receive more stock first");
         assertThat(ErrorMessages.format(ErrorMessage.PRODUCT_NOT_FOUND, Locale.ENGLISH, 1234567L))
-                .isEqualTo("Product #1234567 not found");
+                .isEqualTo("Product #1234567 no longer exists. Reload the page and choose another product");
     }
 
     @Test
     void unknownLanguage_fallsBackToEnglish() {
         assertThat(ErrorMessages.format(ErrorMessage.PRODUCT_NOT_FOUND, Locale.FRENCH, 5L))
-                .isEqualTo("Product #5 not found");
+                .isEqualTo("Product #5 no longer exists. Reload the page and choose another product");
     }
 
     @Test
     void exceptionMessage_isTheEnglishText_forLogs() {
         assertThat(new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 7L).getMessage())
-                .isEqualTo("Product #7 not found");
+                .isEqualTo("Product #7 no longer exists. Reload the page and choose another product");
     }
 
     private static Properties load(String resource) throws IOException {

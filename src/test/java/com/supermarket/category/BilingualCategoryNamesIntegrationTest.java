@@ -63,9 +63,9 @@ class BilingualCategoryNamesIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> sameEnglish = post("/api/categories", Map.of("nameAr", "أخرى " + suffix(), "nameEn", english), admin);
 
         assertThat(sameArabic.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(message(sameArabic)).isEqualTo("A category named \"" + arabic + "\" already exists");
+        assertThat(message(sameArabic)).isEqualTo("A category named \"" + arabic + "\" already exists. Use a different name, or edit the existing category");
         assertThat(sameEnglish.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(message(sameEnglish)).isEqualTo("A category named \"" + english + "\" already exists");
+        assertThat(message(sameEnglish)).isEqualTo("A category named \"" + english + "\" already exists. Use a different name, or edit the existing category");
     }
 
     @Test

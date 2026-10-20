@@ -96,7 +96,7 @@ class WeighedGoodsSaleIntegrationTest extends ApiIntegrationTest {
                 saleBody(List.of(line(productId, "0.500"), line(productId, "0.250"))), cashier);
 
         assertThat(sale.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(sale.getBody()).contains("Insufficient stock");
+        assertThat(sale.getBody()).contains("Not enough stock");
         assertThat(getProduct(productId, admin).get("stockQuantity").decimalValue()).isEqualByComparingTo("0.700");
     }
 

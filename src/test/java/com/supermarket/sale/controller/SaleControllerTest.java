@@ -137,7 +137,7 @@ class SaleControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Insufficient stock for Laptop: 1 available, 5 requested"));
+                .andExpect(jsonPath("$.message").value("Not enough stock of Laptop: 1 available, 5 requested. Lower the quantity, or receive more stock first"));
     }
 
     // --- GET /api/sales/{id} ---

@@ -175,7 +175,7 @@ class SaleServiceTest {
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("Insufficient stock");
+                .hasMessageContaining("Not enough stock");
     }
 
     @Test
@@ -269,7 +269,7 @@ class SaleServiceTest {
 
         assertThatThrownBy(() -> saleService.create(createRequest, "cashier1"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("cannot be more than the subtotal");
+                .hasMessageContaining("is more than the subtotal");
 
         assertThat(product.getStockQuantity()).isEqualByComparingTo("10");
         verify(saleRepository, never()).save(any());

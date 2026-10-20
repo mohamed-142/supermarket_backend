@@ -104,7 +104,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
 
         assertThatThrownBy(() -> saleService.create(request, cashier))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("Insufficient stock");
+                .hasMessageContaining("Not enough stock");
 
         assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("10");
     }
@@ -120,7 +120,7 @@ class SaleConcurrencyIntegrationTest extends BaseIntegrationTest {
 
         assertThatThrownBy(() -> saleService.create(request, cashier))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("cannot be more than the subtotal");
+                .hasMessageContaining("is more than the subtotal");
 
         assertThat(saleRepository.count()).isEqualTo(salesBefore);
         assertThat(productRepository.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("10");

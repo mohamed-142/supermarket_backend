@@ -40,7 +40,7 @@ class ScaleBarcodeParserTest {
     void scaleLabelWithWrongCheckDigit_isRejectedAsAMisread() {
         assertThatThrownBy(() -> parser.parse("2012345007504"))
                 .isInstanceOf(BusinessValidationException.class)
-                .hasMessageContaining("check digit");
+                .hasMessage("The scale label was misread. Scan it again");
     }
 
     @Test

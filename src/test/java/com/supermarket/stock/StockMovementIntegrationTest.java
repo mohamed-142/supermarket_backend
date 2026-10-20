@@ -67,7 +67,7 @@ class StockMovementIntegrationTest extends ApiIntegrationTest {
         assertThat(weighed.getStatusCode()).as(weighed.getBody()).isEqualTo(HttpStatus.CREATED);
         assertThat(data(weighed).get("stockAfter").decimalValue()).isEqualByComparingTo("3.750");
         assertThat(counted.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(counted)).startsWith("Quantity of").endsWith("must be a whole number");
+        assertThat(message(counted)).endsWith("is counted in whole units. Enter a whole number as the quantity");
     }
 
     @Test
@@ -98,7 +98,7 @@ class StockMovementIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> response = post("/api/stock-movements/receive", Map.of("productId", 999999, "quantity", 1), adminToken());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(message(response)).isEqualTo("Product #999999 not found");
+        assertThat(message(response)).isEqualTo("Product #999999 no longer exists. Reload the page and choose another product");
     }
 
     // --- adjusting ---
@@ -137,7 +137,7 @@ class StockMovementIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> response = post("/api/stock-movements/adjust", adjustment(productId, "EXPIRED", "5", "Past date"), admin);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(response)).isEqualTo("Insufficient stock for Product " + sku + ": 3 available, 5 requested");
+        assertThat(message(response)).isEqualTo("Not enough stock of Product " + sku + ": 3 available, 5 to remove. Lower the quantity");
         assertThat(getProduct(productId, admin).get("stockQuantity").decimalValue()).isEqualByComparingTo("3");
     }
 
@@ -150,7 +150,8 @@ class StockMovementIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> response = post("/api/stock-movements/adjust", adjustment(productId, type, "1", "Trying"), admin);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(response)).isEqualTo("Choose an adjustment, damage or expiry. Other movements are recorded automatically");
+        assertThat(message(response)).isEqualTo("Only adjustments, damage and expiry can be entered by hand. "
+                + "Choose one of those; other movements are recorded automatically");
         assertThat(getProduct(productId, admin).get("stockQuantity").decimalValue()).isEqualByComparingTo("10");
     }
 

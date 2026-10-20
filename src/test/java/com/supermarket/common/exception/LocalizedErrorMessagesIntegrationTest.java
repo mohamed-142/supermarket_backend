@@ -59,7 +59,8 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
                 cashierWithOpenSession(), ARABIC);
 
         assertThat(sale.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(sale)).isEqualTo("المخزون غير كافٍ للمنتج منتج " + sku + ": المتوفر 2 والمطلوب 3");
+        assertThat(message(sale)).isEqualTo("المخزون غير كافٍ للمنتج منتج " + sku + ": المتوفر 2 والمطلوب 3. "
+                + "قلّل الكمية أو استلم مخزونًا إضافيًا أولًا");
     }
 
     @Test
@@ -71,7 +72,8 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> sale = post("/api/sales", saleBody(List.of(line(productId, "3"))),
                 cashierWithOpenSession(), ENGLISH);
 
-        assertThat(message(sale)).isEqualTo("Insufficient stock for Product " + sku + ": 2 available, 3 requested");
+        assertThat(message(sale)).isEqualTo("Not enough stock of Product " + sku + ": 2 available, 3 requested. "
+                + "Lower the quantity, or receive more stock first");
     }
 
     @Test
@@ -85,7 +87,8 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> sale = post("/api/sales", saleBody(List.of(line(productId, "3"))),
                 cashierWithOpenSession(), ENGLISH);
 
-        assertThat(message(sale)).isEqualTo("Insufficient stock for منتج " + sku + ": 2 available, 3 requested");
+        assertThat(message(sale)).isEqualTo("Not enough stock of منتج " + sku + ": 2 available, 3 requested. "
+                + "Lower the quantity, or receive more stock first");
     }
 
     @Test
@@ -93,7 +96,7 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> response = get("/api/products/999999", adminToken(), ARABIC);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(message(response)).isEqualTo("المنتج رقم 999999 غير موجود");
+        assertThat(message(response)).isEqualTo("المنتج رقم 999999 غير موجود. حدّث الصفحة واختر منتجًا آخر");
     }
 
     @Test
@@ -102,7 +105,7 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
                 Map.of("username", "nobody-" + suffix(), "password", "wrong-password"), null, ARABIC);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(message(response)).isEqualTo("اسم المستخدم أو كلمة المرور غير صحيحة");
+        assertThat(message(response)).isEqualTo("اسم المستخدم أو كلمة المرور غير صحيحة. تحقق منهما وحاول مرة أخرى، أو اطلب من المدير إعادة تعيين كلمة المرور");
     }
 
     @Test
@@ -110,13 +113,13 @@ class LocalizedErrorMessagesIntegrationTest extends ApiIntegrationTest {
         ResponseEntity<String> response = get("/api/products", null, ARABIC);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(message(response)).isEqualTo("يرجى تسجيل الدخول للمتابعة");
+        assertThat(message(response)).isEqualTo("تم تسجيل خروجك. سجّل الدخول للمتابعة");
     }
 
     @Test
     void requestWithoutALanguage_getsEnglish() {
         ResponseEntity<String> response = get("/api/products/999999", adminToken());
 
-        assertThat(message(response)).isEqualTo("Product #999999 not found");
+        assertThat(message(response)).isEqualTo("Product #999999 no longer exists. Reload the page and choose another product");
     }
 }

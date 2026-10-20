@@ -44,7 +44,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void resourceNotFound_returns404() {
         assertError(handler.handleResourceNotFound(new ResourceNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 5L)),
-                HttpStatus.NOT_FOUND, "Product #5 not found");
+                HttpStatus.NOT_FOUND, "Product #5 no longer exists. Reload the page");
     }
 
     @Test
@@ -68,7 +68,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void badCredentials_returns401WithGenericMessage() {
         assertError(handler.handleBadCredentials(new BadCredentialsException("x")),
-                HttpStatus.UNAUTHORIZED, "Invalid username or password");
+                HttpStatus.UNAUTHORIZED, "Wrong username or password. Check both");
     }
 
     @Test
@@ -103,7 +103,7 @@ class GlobalExceptionHandlerTest {
         MethodArgumentTypeMismatchException ex =
                 new MethodArgumentTypeMismatchException("abc", Long.class, "id", parameter, null);
 
-        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "Invalid value for id");
+        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "The value of id is not valid");
     }
 
     @Test
@@ -113,13 +113,13 @@ class GlobalExceptionHandlerTest {
         MethodArgumentTypeMismatchException ex =
                 new MethodArgumentTypeMismatchException("abc", null, "id", parameter, null);
 
-        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "Invalid value for id");
+        assertError(handler.handleTypeMismatch(ex), HttpStatus.BAD_REQUEST, "The value of id is not valid");
     }
 
     @Test
     void missingParameter_returns400() {
         assertError(handler.handleMissingParam(new MissingServletRequestParameterException("from", "LocalDate")),
-                HttpStatus.BAD_REQUEST, "from is required");
+                HttpStatus.BAD_REQUEST, "from is missing. Fill it in");
     }
 
     @Test
@@ -127,7 +127,7 @@ class GlobalExceptionHandlerTest {
         HttpMessageNotReadableException ex =
                 new HttpMessageNotReadableException("bad json", new MockHttpInputMessage(new byte[0]));
 
-        assertError(handler.handleUnreadableMessage(ex), HttpStatus.BAD_REQUEST, "malformed");
+        assertError(handler.handleUnreadableMessage(ex), HttpStatus.BAD_REQUEST, "could not be read. Check the form");
     }
 
     @Test
@@ -135,7 +135,7 @@ class GlobalExceptionHandlerTest {
         DataIntegrityViolationException ex = new DataIntegrityViolationException("x",
                 new SQLException("ERROR: duplicate key value violates unique constraint"));
 
-        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "already exists");
+        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "already used by another record. Change it");
     }
 
     @Test
@@ -143,7 +143,7 @@ class GlobalExceptionHandlerTest {
         DataIntegrityViolationException ex = new DataIntegrityViolationException("x",
                 new SQLException("violates check constraint"));
 
-        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "conflicts with existing data");
+        assertError(handler.handleDataIntegrityViolation(ex), HttpStatus.CONFLICT, "conflicts with other data and was not saved");
     }
 
     @Test
